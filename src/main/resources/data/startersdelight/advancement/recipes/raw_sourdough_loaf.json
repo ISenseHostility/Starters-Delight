@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "startersdelight:starter_bowl"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "startersdelight:raw_sourdough_loaf_1",
+      "startersdelight:raw_sourdough_loaf_2",
+      "startersdelight:raw_sourdough_loaf_3",
+      "startersdelight:raw_sourdough_loaf_4"
+    ]
+  }
+}

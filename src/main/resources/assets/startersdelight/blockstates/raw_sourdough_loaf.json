@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,rise=0": {
+      "model": "startersdelight:block/raw_sourdough_loaf_0"
+    },
+    "facing=north,rise=1": {
+      "model": "startersdelight:block/raw_sourdough_loaf_1"
+    },
+    "facing=north,rise=2": {
+      "model": "startersdelight:block/raw_sourdough_loaf_2"
+    },
+    "facing=east,rise=0": {
+      "model": "startersdelight:block/raw_sourdough_loaf_0",
+      "y": 90
+    },
+    "facing=east,rise=1": {
+      "model": "startersdelight:block/raw_sourdough_loaf_1",
+      "y": 90
+    },
+    "facing=east,rise=2": {
+      "model": "startersdelight:block/raw_sourdough_loaf_2",
+      "y": 90
+    },
+    "facing=south,rise=0": {
+      "model": "startersdelight:block/raw_sourdough_loaf_0",
+      "y": 180
+    },
+    "facing=south,rise=1": {
+      "model": "startersdelight:block/raw_sourdough_loaf_1",
+      "y": 180
+    },
+    "facing=south,rise=2": {
+      "model": "startersdelight:block/raw_sourdough_loaf_2",
+      "y": 180
+    },
+    "facing=west,rise=0": {
+      "model": "startersdelight:block/raw_sourdough_loaf_0",
+      "y": 270
+    },
+    "facing=west,rise=1": {
+      "model": "startersdelight:block/raw_sourdough_loaf_1",
+      "y": 270
+    },
+    "facing=west,rise=2": {
+      "model": "startersdelight:block/raw_sourdough_loaf_2",
+      "y": 270
+    }
+  }
+}

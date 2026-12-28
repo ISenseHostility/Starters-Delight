@@ -1,0 +1,101 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = "${minecraft_version}-${mod_version}"
+group = mod_group_id
+base.archivesName = 'starters-delight'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    // Automated tests live in their own dev-only mod, so none of this ends up in the released jar.
+    gametest {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
+configurations {
+    gametestCompileClasspath.extendsFrom compileClasspath
+    gametestRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    implementation "maven.modrinth:farmers-delight:${farmersdelight_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Fast tests for the rules that need no running game: ./gradlew test
+test { useJUnitPlatform() }
+
+neoForge {
+    version = neo_version
+    parchment {
+        mappingsVersion = parchment_mappings_version
+        minecraftVersion = parchment_minecraft_version
+    }
+    addModdingDependenciesTo sourceSets.gametest
+    addModdingDependenciesTo sourceSets.test
+
+    mods {
+        startersdelight { sourceSet sourceSets.main }
+        startersdelight_test { sourceSet sourceSets.gametest }
+    }
+
+    runs {
+        client {
+            client()
+            loadedMods = [mods.startersdelight]
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            loadedMods = [mods.startersdelight]
+        }
+        // Headless gameplay tests: ./gradlew runGameTestServer
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'startersdelight_test'
+            gameDirectory = file('run-gametest')
+        }
+        // Opens a world, builds a small scene, saves screenshots and quits: ./gradlew runVisualTest
+        visualTest {
+            client()
+            sourceSet = sourceSets.gametest
+            systemProperty 'startersdelight.visualtest', 'true'
+            programArguments.addAll '--width', '1280', '--height', '720'
+            gameDirectory = file('run-visual')
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [
+            minecraft_version_range: minecraft_version_range, neo_version_range: neo_version_range,
+            farmersdelight_version_range: farmersdelight_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "startersdelight:item/sourdough_slice",
+    "layer1": "startersdelight:item/sourdough_slice_crumb"
+  }
+}

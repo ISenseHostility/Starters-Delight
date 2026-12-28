@@ -1,0 +1,60 @@
+{
+  "parent": "startersdelight:block/starter_jar",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "startersdelight:mood": 0.1
+      },
+      "model": "startersdelight:item/starter_jar_water"
+    },
+    {
+      "predicate": {
+        "startersdelight:mood": 0.2
+      },
+      "model": "startersdelight:item/starter_jar_batter"
+    },
+    {
+      "predicate": {
+        "startersdelight:mood": 0.3
+      },
+      "model": "startersdelight:item/starter_jar_happy"
+    },
+    {
+      "predicate": {
+        "startersdelight:mood": 0.4
+      },
+      "model": "startersdelight:item/starter_jar_hungry"
+    },
+    {
+      "predicate": {
+        "startersdelight:mood": 0.5
+      },
+      "model": "startersdelight:item/starter_jar_sour"
+    },
+    {
+      "predicate": {
+        "startersdelight:mood": 0.6
+      },
+      "model": "startersdelight:item/starter_jar_asleep"
+    }
+  ]
+}

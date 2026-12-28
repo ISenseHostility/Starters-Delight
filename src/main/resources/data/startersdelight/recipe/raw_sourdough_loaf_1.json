@@ -1,0 +1,17 @@
+{
+  "type": "startersdelight:levain",
+  "category": "misc",
+  "group": "raw_sourdough_loaf",
+  "ingredients": [
+    {
+      "item": "startersdelight:starter_bowl"
+    },
+    {
+      "tag": "c:foods/dough/wheat"
+    }
+  ],
+  "result": {
+    "id": "startersdelight:raw_sourdough_loaf",
+    "count": 1
+  }
+}

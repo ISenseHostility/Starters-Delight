@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "startersdelight:item/scoring_stencil"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "startersdelight:filled": 1
+      },
+      "model": "startersdelight:item/scoring_stencil_filled"
+    }
+  ]
+}
