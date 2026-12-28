@@ -1,11 +1,14 @@
 package dev.startersdelight.item;
 
+import dev.startersdelight.culture.Culture;
 import dev.startersdelight.culture.JarContents;
 import dev.startersdelight.culture.JarContents.Mood;
 import dev.startersdelight.culture.WorldClock;
 import dev.startersdelight.registry.ModDataComponents;
+import dev.startersdelight.registry.ModItems;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -17,6 +20,15 @@ import org.jetbrains.annotations.Nullable;
 public class StarterJarItem extends BlockItem {
     public StarterJarItem(Block block, Properties properties) {
         super(block, properties);
+    }
+
+    /** A jar that keeps its contents and shows the name of the starter. */
+    public static ItemStack filled(JarContents contents) {
+        ItemStack stack = new ItemStack(ModItems.STARTER_JAR.get());
+        stack.set(ModDataComponents.JAR, contents);
+        contents.culture().map(Culture::name).filter(name -> !name.isEmpty())
+                .ifPresent(name -> stack.set(DataComponents.CUSTOM_NAME, Component.literal(name)));
+        return stack;
     }
 
     /** The contents as they are right now, including the time spent in the inventory. */

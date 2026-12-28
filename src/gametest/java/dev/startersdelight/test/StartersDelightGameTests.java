@@ -93,9 +93,9 @@ public class StartersDelightGameTests {
         checkMood(helper, Mood.HAPPY);
         Culture caught = culture(helper);
         ServerLevel level = helper.getLevel();
-        check(caught.strain() == Strain.forBiome(level.getBiome(helper.absolutePos(POS))), "strain must match the biome");
-        check(caught.caughtBy().equals(player.getGameProfile().getName()), "must remember who caught it");
-        check(caught.origin().isPresent(), "must remember where it was caught");
+        check(caught.genes().main() == Strain.forBiome(level.getBiome(helper.absolutePos(POS))), "strain must match the biome");
+        check(caught.lineage().caughtBy().equals(player.getGameProfile().getName()), "must remember who caught it");
+        check(caught.lineage().origin().isPresent(), "must remember where it was caught");
 
         ItemStack nameTag = new ItemStack(Items.NAME_TAG);
         nameTag.set(DataComponents.CUSTOM_NAME, Component.literal("Bubbles"));
@@ -182,7 +182,7 @@ public class StartersDelightGameTests {
         place(helper, drop);
 
         Culture culture = culture(helper);
-        check(culture.strain() == Strain.BOG && culture.name().equals("Renamed"), "strain and new name must survive");
+        check(culture.genes().main() == Strain.BOG && culture.name().equals("Renamed"), "strain and new name must survive");
         check(culture.days() == 42, "time in a pocket must count, days: " + culture.days());
         check(jar(helper).contents().fill() == 3, "fill level must survive");
         helper.succeed();
@@ -197,7 +197,7 @@ public class StartersDelightGameTests {
         copy.loadWithComponents(jar(helper).saveWithFullMetadata(registries), registries);
         check(jar(helper).contents().equals(copy.contents()), "jar changed while saving");
 
-        LoafBlockEntity loaf = placeLoaf(helper, ModBlocks.RAW_LOAF.get(), new LoafData(Strain.BOG, Maturity.OLD, "Swampy", Long.MIN_VALUE | 5L));
+        LoafBlockEntity loaf = placeLoaf(helper, ModBlocks.RAW_LOAF.get(), LoafData.of(Strain.BOG, Maturity.OLD, "Swampy", Long.MIN_VALUE | 5L));
         LoafBlockEntity loafCopy = new LoafBlockEntity(BlockPos.ZERO, ModBlocks.RAW_LOAF.get().defaultBlockState());
         loafCopy.loadWithComponents(loaf.saveWithFullMetadata(registries), registries);
         check(loaf.data().equals(loafCopy.data()), "loaf changed while saving");
@@ -237,7 +237,7 @@ public class StartersDelightGameTests {
             var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value();
             ItemStack result = recipe.assemble(input, level.registryAccess());
             check(result.is(ModItems.RAW_LOAF.get()) && result.getCount() == count, count + " dough must make " + count + " loaves");
-            check(new LoafData(Strain.EMBER, Maturity.OLD, "Cinder", 0L).equals(result.get(ModDataComponents.LOAF)), "the loaf must know its starter");
+            check(LoafData.of(Strain.EMBER, Maturity.OLD, "Cinder", 0L).equals(result.get(ModDataComponents.LOAF)), "the loaf must know its starter");
             check(recipe.getRemainingItems(input).stream().filter(s -> s.is(Items.BOWL)).count() == 1, "the bowl must come back");
         }
         for (String id : List.of("flour", "starter_jar", "scoring_stencil")) {
@@ -264,7 +264,7 @@ public class StartersDelightGameTests {
         check(near(cold.riseProgress(), 0.125F), "cold loaves rise half as fast, was " + cold.riseProgress());
 
         helper.setBlock(POS.below(), Blocks.STONE);
-        LoafBlockEntity ember = placeLoaf(helper, ModBlocks.RAW_LOAF.get(), new LoafData(Strain.EMBER, Maturity.YOUNG, "", 0L));
+        LoafBlockEntity ember = placeLoaf(helper, ModBlocks.RAW_LOAF.get(), LoafData.of(Strain.EMBER, Maturity.YOUNG, "", 0L));
         check(!onlyDrop(helper, POS).has(ModDataComponents.RISEN), "a flat loaf must not count as risen");
         rise(ember, Config.riseTicks() / 9);
         check(RawLoafBlock.isRisen(helper.getBlockState(POS)), "ember rises ten times as fast");
@@ -311,7 +311,7 @@ public class StartersDelightGameTests {
     /** Runs a real furnace and a real Farmer's Delight stove. */
     @GameTest(template = TEMPLATE, timeoutTicks = 900)
     public static void bakingKeepsThePattern(GameTestHelper helper) {
-        LoafData data = new LoafData(Strain.FROST, Maturity.HEIRLOOM, "Snowy", HEART);
+        LoafData data = LoafData.of(Strain.FROST, Maturity.HEIRLOOM, "Snowy", HEART);
         ItemStack flat = new ItemStack(ModItems.RAW_LOAF.get(), 2);
         flat.set(ModDataComponents.LOAF, data);
         ItemStack risen = flat.copy();
@@ -348,7 +348,7 @@ public class StartersDelightGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void eatingAndSlicing(GameTestHelper helper) {
-        LoafData data = new LoafData(Strain.MEADOW, Maturity.MATURE, "Bubbles", HEART);
+        LoafData data = LoafData.of(Strain.MEADOW, Maturity.MATURE, "Bubbles", HEART);
         placeLoaf(helper, ModBlocks.SOURDOUGH_LOAF.get(), data);
         ItemStack whole = onlyDrop(helper, POS);
         check(whole.is(ModItems.SOURDOUGH_LOAF.get()) && data.equals(whole.get(ModDataComponents.LOAF)), "a whole loaf must drop itself");
@@ -381,18 +381,18 @@ public class StartersDelightGameTests {
     public static void everyStrainDoesItsJob(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack slice = new ItemStack(ModItems.SOURDOUGH_SLICE.get());
-        slice.set(ModDataComponents.LOAF, new LoafData(Strain.EMBER, Maturity.HEIRLOOM, "", 0L));
+        slice.set(ModDataComponents.LOAF, LoafData.of(Strain.EMBER, Maturity.HEIRLOOM, "", 0L));
         slice.finishUsingItem(helper.getLevel(), player);
         check(player.getEffect(MobEffects.FIRE_RESISTANCE).getDuration() == 24 * 20, "the last slice of a stack must still work, with the heirloom bonus");
 
         player.setTicksFrozen(100);
-        StrainTraits.apply(player, new LoafData(Strain.FROST, Maturity.YOUNG, "", 0L));
+        StrainTraits.apply(player, LoafData.of(Strain.FROST, Maturity.YOUNG, "", 0L));
         player.getEffect(ModMobEffects.FROSTPROOF).tick(player, () -> {});
         check(player.getTicksFrozen() == 0, "frostproof must thaw");
 
         player.addEffect(new MobEffectInstance(MobEffects.POISON, 1000, 1));
         player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 1000));
-        StrainTraits.apply(player, new LoafData(Strain.BOG, Maturity.HEIRLOOM, "", 0L));
+        StrainTraits.apply(player, LoafData.of(Strain.BOG, Maturity.HEIRLOOM, "", 0L));
         MobEffectInstance poison = player.getEffect(MobEffects.POISON);
         check(poison.getDuration() == 400 && poison.getAmplifier() == 1, "bog must cut poison by 60%, left: " + poison.getDuration());
         check(player.getEffect(MobEffects.DIG_SPEED).getDuration() == 1000, "bog must leave good effects alone");

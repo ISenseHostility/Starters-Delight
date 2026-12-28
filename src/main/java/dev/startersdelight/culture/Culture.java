@@ -3,41 +3,39 @@ package dev.startersdelight.culture;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.startersdelight.Config;
+import dev.startersdelight.culture.Lineage.Parent;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 
 /**
  * The identity of a starter. This is what gets passed on when somebody shares a scoop.
  *
- * @param name     name given by a player, or empty
- * @param caughtBy player who caught it, or empty if unknown
- * @param origin   biome it was caught in
+ * @param name name given by a player, or empty
  */
-public record Culture(Strain strain, long ageTicks, String name, String caughtBy, Optional<ResourceLocation> origin) {
+public record Culture(Genes genes, long ageTicks, String name, Lineage lineage) {
     public static final Codec<Culture> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Strain.CODEC.fieldOf("strain").forGetter(Culture::strain),
+            Genes.CODEC.forGetter(Culture::genes),
             Codec.LONG.optionalFieldOf("age", 0L).forGetter(Culture::ageTicks),
             Codec.STRING.optionalFieldOf("name", "").forGetter(Culture::name),
-            Codec.STRING.optionalFieldOf("caught_by", "").forGetter(Culture::caughtBy),
-            ResourceLocation.CODEC.optionalFieldOf("origin").forGetter(Culture::origin)
+            Lineage.CODEC.forGetter(Culture::lineage)
     ).apply(i, Culture::new));
 
     public static final StreamCodec<ByteBuf, Culture> STREAM_CODEC = StreamCodec.composite(
-            Strain.STREAM_CODEC, Culture::strain,
+            Genes.STREAM_CODEC, Culture::genes,
             ByteBufCodecs.VAR_LONG, Culture::ageTicks,
             ByteBufCodecs.STRING_UTF8, Culture::name,
-            ByteBufCodecs.STRING_UTF8, Culture::caughtBy,
-            ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), Culture::origin,
+            Lineage.STREAM_CODEC, Culture::lineage,
             Culture::new);
 
     public static Culture of(Strain strain, int days) {
-        return new Culture(strain, (long) days * Config.TICKS_PER_DAY, "", "", Optional.empty());
+        return new Culture(Genes.of(strain), (long) days * Config.TICKS_PER_DAY, "", Lineage.UNKNOWN);
     }
 
     public long days() {
@@ -49,11 +47,19 @@ public record Culture(Strain strain, long ageTicks, String name, String caughtBy
     }
 
     public Culture withAge(long ticks) {
-        return new Culture(strain, ticks, name, caughtBy, origin);
+        return new Culture(genes, ticks, name, lineage);
     }
 
     public Culture withName(String newName) {
-        return new Culture(strain, ageTicks, newName, caughtBy, origin);
+        return new Culture(genes, ageTicks, newName, lineage);
+    }
+
+    public Culture withGenes(Genes newGenes) {
+        return new Culture(newGenes, ageTicks, name, lineage);
+    }
+
+    public Culture withGiftFrom(String player) {
+        return new Culture(genes, ageTicks, name, lineage.withGiftFrom(player));
     }
 
     /** Age rounded down to whole days, so scoops taken on the same day stack. */
@@ -62,7 +68,40 @@ public record Culture(Strain strain, long ageTicks, String name, String caughtBy
     }
 
     public LoafData toLoaf() {
-        return new LoafData(strain, maturity(), name, 0L);
+        return new LoafData(genes, maturity(), name, 0L);
+    }
+
+    // The three deadlines of a starter, counted from its last feeding.
+
+    public long hungryTicks() {
+        return Math.round(Config.hungryTicks() * (double) genes.patience());
+    }
+
+    public long sourTicks() {
+        return Math.round(Config.sourTicks() * (double) genes.patience());
+    }
+
+    public long escapeTicks() {
+        return Math.round(Config.escapeTicks() * (double) genes.patience());
+    }
+
+    /**
+     * Stirs a scoop of another starter into this one. The result keeps this name, gets the average age of both, and
+     * may mutate if neither side brings a mutation. Empty if the scoop has nothing new to offer.
+     */
+    public Optional<Culture> mergedWith(Culture scoop, RandomSource random, double mutationChance) {
+        Genes merged = genes.mergedWith(scoop.genes);
+        if (merged.equals(genes)) return Optional.empty();
+        if (merged.mutation().isEmpty() && random.nextDouble() < mutationChance) {
+            merged = merged.withMutation(Util.getRandom(Mutation.values(), random));
+        }
+        Lineage family = lineage.withParents(new Parent(name, genes.main()), new Parent(scoop.name, scoop.genes.main()));
+        return Optional.of(new Culture(merged, (ageTicks + scoop.ageTicks) / 2, name, family));
+    }
+
+    /** Like {@link #displayName()}, but tells unnamed starters apart by their strain. */
+    public Component familyName() {
+        return new Parent(name, genes.main()).displayName();
     }
 
     public Component displayName() {
@@ -70,13 +109,10 @@ public record Culture(Strain strain, long ageTicks, String name, String caughtBy
     }
 
     public void addTooltip(List<Component> tooltip) {
-        tooltip.add(Component.translatable("tooltip.startersdelight.strain", strain.displayName()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.startersdelight.strain", genes.strainNames()).withStyle(ChatFormatting.GRAY));
+        genes.mutation().ifPresent(m -> tooltip.add(
+                Component.translatable("tooltip.startersdelight.mutation", m.displayName(), m.description()).withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.translatable("tooltip.startersdelight.age", days(), maturity().displayName()).withStyle(ChatFormatting.GRAY));
-        origin.ifPresent(biome -> {
-            Component biomeName = Component.translatable(biome.toLanguageKey("biome"));
-            tooltip.add((caughtBy.isEmpty()
-                    ? Component.translatable("tooltip.startersdelight.origin", biomeName)
-                    : Component.translatable("tooltip.startersdelight.origin_by", biomeName, caughtBy)).withStyle(ChatFormatting.DARK_GRAY));
-        });
+        lineage.addTooltip(tooltip);
     }
 }

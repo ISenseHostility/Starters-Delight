@@ -70,13 +70,16 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'startersdelight_test'
             gameDirectory = file('run-gametest')
         }
-        // Opens a world, builds a small scene, saves screenshots and quits: ./gradlew runVisualTest
-        visualTest {
-            client()
-            sourceSet = sourceSets.gametest
-            systemProperty 'startersdelight.visualtest', 'true'
-            programArguments.addAll '--width', '1280', '--height', '720'
-            gameDirectory = file('run-visual')
+        // Two playthroughs in a real world. They save screenshots and quit when they are done.
+        // ./gradlew runVisualTestStarters runVisualTestBaking
+        ['starters', 'baking'].each { half ->
+            create("visualTest${half.capitalize()}") {
+                client()
+                sourceSet = sourceSets.gametest
+                systemProperty 'startersdelight.visualtest', half
+                programArguments.addAll '--width', '1280', '--height', '720'
+                gameDirectory = file("run-visual-$half")
+            }
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO

@@ -1,0 +1,20 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.starter_mutated.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.starter_mutated.description"
+    },
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "startersdelight:starter_mutated"
+    }
+  },
+  "parent": "startersdelight:merged_starters"
+}

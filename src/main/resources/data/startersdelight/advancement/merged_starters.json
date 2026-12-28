@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "startersdelight:starter_bowl"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.merged_starters.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.merged_starters.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "startersdelight:merged_starters"
+    }
+  },
+  "parent": "startersdelight:starter_bowl"
+}

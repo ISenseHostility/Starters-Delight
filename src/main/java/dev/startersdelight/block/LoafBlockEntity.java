@@ -53,7 +53,7 @@ public class LoafBlockEntity extends BlockEntity {
         if (level == null || !state.hasProperty(RawLoafBlock.RISE) || RawLoafBlock.isRisen(state)) return;
         WorldClock now = WorldClock.now(level);
         if (updated == null) setChanged();
-        else risenTicks += updated.ticksUntil(now) * data.strain().riseSpeed() * Surroundings.riseSpeed(level, worldPosition);
+        else risenTicks += updated.ticksUntil(now) * data.genes().riseSpeed() * Surroundings.riseSpeed(level, worldPosition);
         updated = now;
 
         float progress = riseProgress();

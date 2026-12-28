@@ -46,14 +46,9 @@ public enum Strain implements StringRepresentable {
         return MEADOW;
     }
 
-    /** Tint for the starter and for crust. */
+    /** RGB without alpha. For drawing, use {@link Genes#color()}. */
     public int color() {
         return color;
-    }
-
-    /** Halfway between {@link #color()} and white, for raw dough. */
-    public int paleColor() {
-        return ((color & 0xFEFEFE) >> 1) + 0x7F7F7F;
     }
 
     public float riseSpeed() {

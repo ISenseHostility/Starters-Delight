@@ -2,6 +2,7 @@ package dev.startersdelight.test;
 
 import com.mojang.logging.LogUtils;
 import dev.startersdelight.Config;
+import dev.startersdelight.StartersDelight;
 import dev.startersdelight.block.BakedLoafBlock;
 import dev.startersdelight.block.LoafBlock;
 import dev.startersdelight.block.LoafBlockEntity;
@@ -10,16 +11,21 @@ import dev.startersdelight.block.StarterJarBlock;
 import dev.startersdelight.block.StarterJarBlockEntity;
 import dev.startersdelight.client.ScoringScreen;
 import dev.startersdelight.culture.Culture;
+import dev.startersdelight.culture.Genes;
 import dev.startersdelight.culture.JarContents;
 import dev.startersdelight.culture.JarContents.Mood;
 import dev.startersdelight.culture.LoafData;
 import dev.startersdelight.culture.Maturity;
+import dev.startersdelight.culture.Mutation;
 import dev.startersdelight.culture.ScorePattern;
 import dev.startersdelight.culture.Strain;
 import dev.startersdelight.culture.WorldClock;
+import dev.startersdelight.entity.DoughBlob;
 import dev.startersdelight.registry.ModBlocks;
 import dev.startersdelight.registry.ModDataComponents;
+import dev.startersdelight.registry.ModEntities;
 import dev.startersdelight.registry.ModItems;
+import dev.startersdelight.registry.ModMobEffects;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -78,11 +84,12 @@ final class VisualTest {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int Y = -59;
     private static final BlockPos JAR = new BlockPos(1, Y, 11);
+    private static final BlockPos GIFT = new BlockPos(0, Y, 12);
     private static final BlockPos LOAF = new BlockPos(0, Y, 11);
     private static final BlockPos FURNACE = new BlockPos(-1, Y, 11);
     private static final BlockPos STOVE = new BlockPos(-2, Y, 11);
     private static final BlockPos SECOND_LOAF = new BlockPos(2, Y, 11);
-    private static final LoafData STOVE_LOAF = new LoafData(Strain.EMBER, Maturity.HEIRLOOM, "Cinder", ScorePattern.PRESETS[3]);
+    private static final LoafData STOVE_LOAF = LoafData.of(Strain.EMBER, Maturity.HEIRLOOM, "Cinder", ScorePattern.PRESETS[3]);
 
     private record Step(int waitTicks, String name, Runnable action) {}
 
@@ -106,7 +113,13 @@ final class VisualTest {
             mc.createWorldOpenFlows().createFreshLevel("visualtest-" + System.currentTimeMillis(), settings, new WorldOptions(1L, false, false),
                     registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
                     mc.screen);
-            plan(mc);
+            step(40, "build scene", () -> server(VisualTest::buildScene));
+            if (System.getProperty("startersdelight.visualtest").equals("baking")) planBaking(mc);
+            else planStarters(mc);
+            step(20, "finish", () -> {
+                LOGGER.info("[visualtest] FINISHED with {} failures", failures);
+                mc.stop();
+            });
             return;
         }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || STEPS.isEmpty()) return;
@@ -122,11 +135,16 @@ final class VisualTest {
         }
     }
 
-    private static void plan(Minecraft mc) {
-        step(40, "build scene", () -> server(VisualTest::buildScene));
-        step(60, "screenshot jars", () -> shot(mc, "1_jars"));
+    /** From a scoop of starter to eaten bread. */
+    private static void planBaking(Minecraft mc) {
         look(0.5, Y + 1.3, 1.6, 0, 52);
         step(20, "screenshot loaves", () -> shot(mc, "2_loaves"));
+        step(5, "clear the scene", () -> server((level, player) -> {
+            // The jars would all turn into blobs when time passes.
+            for (int x = -5; x <= 4; x++) level.removeBlock(new BlockPos(x, Y, 4), false);
+            blobs(level).forEach(DoughBlob::discard);
+            level.getServer().tickRateManager().setTickRate(40);
+        }));
 
         look(0.5, Y + 0.2, 9.2, 0, 25);
         step(5, "survival", () -> server((level, player) -> {
@@ -143,20 +161,11 @@ final class VisualTest {
         step(5, "clear the stove", () -> server((level, player) -> level.removeBlock(STOVE.above(), false)));
         useWith("risen loaf on stove", raw(STOVE_LOAF, true), STOVE);
         expect("stove takes a risen loaf", (level, player) -> player.getMainHandItem().isEmpty() && level.isEmptyBlock(STOVE.above()));
-        useWith("place jar", new ItemStack(ModItems.STARTER_JAR.get()), JAR.below());
-        useWith("pour water", PotionContents.createItemStack(Items.POTION, Potions.WATER), JAR);
-        useWith("add flour", new ItemStack(ModItems.FLOUR.get(), 4), JAR);
-        expect("jar holds batter", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.BATTER);
-        passTime("wait for yeast", Config.catchTicks());
-        ItemStack tag = new ItemStack(Items.NAME_TAG);
-        tag.set(DataComponents.CUSTOM_NAME, Component.literal("Bubbles"));
-        useWith("name it", tag, JAR);
-        expect("starter is happy and named", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY
-                && culture(level).name().equals("Bubbles") && culture(level).strain() == Strain.MEADOW);
-        useWith("take a scoop", new ItemStack(Items.BOWL), JAR);
         step(5, "craft dough", () -> server((level, player) -> {
+            ItemStack scoop = new ItemStack(ModItems.STARTER_BOWL.get());
+            scoop.set(ModDataComponents.CULTURE, Culture.of(Strain.MEADOW, 0).withName("Bubbles"));
             Item dough = vectorwing.farmersdelight.common.registry.ModItems.WHEAT_DOUGH.get();
-            CraftingInput grid = CraftingInput.of(2, 1, List.of(player.getMainHandItem().copy(), new ItemStack(dough)));
+            CraftingInput grid = CraftingInput.of(2, 1, List.of(scoop, new ItemStack(dough)));
             ItemStack loaf = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value()
                     .assemble(grid, level.registryAccess());
             check(loaf.is(ModItems.RAW_LOAF.get()) && loaf.get(ModDataComponents.LOAF).starterName().equals("Bubbles"), "crafted " + loaf);
@@ -172,7 +181,7 @@ final class VisualTest {
             button(screen, "screen.startersdelight.preset").onPress();
             button(screen, "screen.startersdelight.preset").onPress();
         });
-        step(5, "screenshot carving", () -> shot(mc, "3_carving"));
+        step(5, "screenshot carving", () -> shot(mc, "4_carving"));
         step(5, "carve", () -> button((ScoringScreen) mc.screen, "screen.startersdelight.carve").onPress());
         expect("loaf is carved", (level, player) -> level.getBlockEntity(LOAF) instanceof LoafBlockEntity loaf
                 && loaf.data().pattern() == ScorePattern.PRESETS[1] && player.getMainHandItem().getDamageValue() == 1);
@@ -199,7 +208,7 @@ final class VisualTest {
         expect("one slice eaten", (level, player) -> level.getBlockState(LOAF).getValue(BakedLoafBlock.EATEN) == 1
                 && player.getFoodData().getFoodLevel() >= 12
                 && player.hasEffect(vectorwing.farmersdelight.common.registry.ModEffects.NOURISHMENT));
-        step(10, "screenshot kitchen", () -> shot(mc, "4_kitchen"));
+        step(10, "screenshot kitchen", () -> shot(mc, "5_kitchen"));
 
         useWith("place a second loaf", raw(LoafData.DEFAULT, true), SECOND_LOAF.below());
         useWith("copy with stencil", new ItemStack(ModItems.SCORING_STENCIL.get()), LOAF);
@@ -220,7 +229,7 @@ final class VisualTest {
             player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 1000));
             for (Strain strain : List.of(Strain.EMBER, Strain.FROST, Strain.BOG)) {
                 ItemStack slice = new ItemStack(ModItems.SOURDOUGH_SLICE.get());
-                slice.set(ModDataComponents.LOAF, new LoafData(strain, Maturity.HEIRLOOM, "", 0L));
+                slice.set(ModDataComponents.LOAF, LoafData.of(strain, Maturity.HEIRLOOM, "", 0L));
                 slice.finishUsingItem(level, player);
             }
             check(player.getEffect(MobEffects.FIRE_RESISTANCE).getDuration() == 480, "ember");
@@ -230,6 +239,64 @@ final class VisualTest {
         }));
         expect("frostproof thaws", (level, player) -> player.getTicksFrozen() == 0);
 
+        step(5, "eat mixed bread", () -> server((level, player) -> {
+            player.removeAllEffects();
+            ItemStack slice = new ItemStack(ModItems.SOURDOUGH_SLICE.get());
+            slice.set(ModDataComponents.LOAF, new LoafData(new Genes(Strain.FROST, Optional.of(Strain.EMBER), Optional.of(Mutation.POTENT)), Maturity.HEIRLOOM, "", 0L));
+            slice.finishUsingItem(level, player);
+            // 480 ticks from a pure ember heirloom, half of it as second strain, half as much again from the mutation.
+            check(player.getEffect(MobEffects.FIRE_RESISTANCE).getDuration() == 360, "second strain: " + player.getActiveEffects());
+            check(player.hasEffect(ModMobEffects.FROSTPROOF), "main strain");
+        }));
+        step(200, "wait for the stove", () -> {});
+        expect("stove baked the loaf", (level, player) -> STOVE_LOAF.equals(find(level, player, ModItems.SOURDOUGH_LOAF.get()).get(ModDataComponents.LOAF)));
+
+        step(5, "inventory", () -> server((level, player) -> {
+            level.setDayTime(6000);
+            player.getInventory().clearContent();
+            ItemStack bread = new ItemStack(ModItems.SOURDOUGH_LOAF.get(), 3);
+            bread.set(ModDataComponents.LOAF, LoafData.of(Strain.BOG, Maturity.HEIRLOOM, "Swampy", ScorePattern.PRESETS[3]));
+            player.getInventory().setItem(9, bread);
+        }));
+        step(5, "open inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        step(5, "hover bread", () -> hover(mc, 0));
+        step(10, "screenshot bread tooltip", () -> shot(mc, "7_bread_tooltip"));
+    }
+
+    /** The life of a starter: catching, naming, sharing, moving, sleeping, souring, merging and running away. */
+    private static void planStarters(Minecraft mc) {
+        step(60, "screenshot jars", () -> shot(mc, "1_jars"));
+        step(5, "build blob scene", () -> server(VisualTest::buildBlobs));
+        look(0.5, Y + 0.3, 0.6, 0, 12);
+        step(30, "screenshot blobs", () -> shot(mc, "3_blobs"));
+        step(5, "clear the scene", () -> server((level, player) -> {
+            // The jars would all turn into blobs when time passes.
+            for (int x = -5; x <= 4; x++) level.removeBlock(new BlockPos(x, Y, 4), false);
+            blobs(level).forEach(DoughBlob::discard);
+            level.getServer().tickRateManager().setTickRate(40);
+        }));
+
+        look(0.5, Y + 0.2, 9.2, 0, 25);
+        step(5, "survival", () -> server((level, player) -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.getFoodData().setFoodLevel(10);
+            for (BlockPos pos : List.of(JAR, LOAF, FURNACE, STOVE, SECOND_LOAF)) level.setBlockAndUpdate(pos.below(), Blocks.SPRUCE_PLANKS.defaultBlockState());
+            level.setBlockAndUpdate(STOVE, vectorwing.farmersdelight.common.registry.ModBlocks.STOVE.get().defaultBlockState()
+                    .setValue(BlockStateProperties.LIT, true));
+        }));
+        useWith("place jar", new ItemStack(ModItems.STARTER_JAR.get()), JAR.below());
+        useWith("pour water", PotionContents.createItemStack(Items.POTION, Potions.WATER), JAR);
+        useWith("add flour", new ItemStack(ModItems.FLOUR.get(), 4), JAR);
+        expect("jar holds batter", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.BATTER);
+        passTime("wait for yeast", Config.catchTicks());
+        ItemStack tag = new ItemStack(Items.NAME_TAG);
+        tag.set(DataComponents.CUSTOM_NAME, Component.literal("Bubbles"));
+        useWith("name it", tag, JAR);
+        expect("starter is happy and named", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY
+                && culture(level).name().equals("Bubbles") && culture(level).genes().main() == Strain.MEADOW);
+        useWith("take a scoop", new ItemStack(Items.BOWL), JAR);
+        expect("the scoop knows its starter", (level, player) -> player.getMainHandItem().get(ModDataComponents.CULTURE).name().equals("Bubbles")
+                && player.getMainHandItem().get(ModDataComponents.SCOOPED_BY).equals(player.getGameProfile().getName()));
         step(5, "break the jar", () -> server((level, player) -> {
             level.destroyBlock(JAR, true, player);
             ItemStack dropped = find(level, player, ModItems.STARTER_JAR.get()).copy();
@@ -239,7 +306,7 @@ final class VisualTest {
         }));
         step(5, "put the jar back", () -> click(mc, JAR.below()));
         expect("the starter survived the move", (level, player) -> culture(level).name().equals("Bubbles")
-                && culture(level).origin().isPresent() && level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY);
+                && culture(level).lineage().origin().isPresent() && level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY);
         step(5, "put ice next to it", () -> server((level, player) -> level.setBlockAndUpdate(JAR.south(), Blocks.PACKED_ICE.defaultBlockState())));
         passTime("a long journey", 200L * Config.TICKS_PER_DAY);
         expect("it slept on ice", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.ASLEEP && culture(level).days() < 5);
@@ -250,6 +317,8 @@ final class VisualTest {
         expect("two flour are not enough", (level, player) -> player.getMainHandItem().getCount() == 2);
         useWith("three flour", new ItemStack(ModItems.FLOUR.get(), 3), JAR);
         expect("it recovered", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY);
+        planMerging(mc);
+        planBlob(mc);
         expect("biomes give the right strain", (level, player) -> {
             var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
             return Strain.forBiome(biomes.getHolderOrThrow(Biomes.SWAMP)) == Strain.BOG
@@ -259,42 +328,171 @@ final class VisualTest {
                     && Strain.forBiome(biomes.getHolderOrThrow(Biomes.BASALT_DELTAS)) == Strain.EMBER
                     && Strain.forBiome(biomes.getHolderOrThrow(Biomes.DESERT)) == Strain.MEADOW;
         });
-        expect("stove baked the loaf", (level, player) -> STOVE_LOAF.equals(find(level, player, ModItems.SOURDOUGH_LOAF.get()).get(ModDataComponents.LOAF)));
-
         step(5, "inventory", () -> server((level, player) -> {
             level.setDayTime(6000);
             player.getInventory().clearContent();
             ItemStack jar = new ItemStack(ModItems.STARTER_JAR.get());
             jar.applyComponents(level.getBlockEntity(JAR).collectComponents());
             player.getInventory().setItem(9, jar);
-            ItemStack bread = new ItemStack(ModItems.SOURDOUGH_LOAF.get(), 3);
-            bread.set(ModDataComponents.LOAF, new LoafData(Strain.BOG, Maturity.HEIRLOOM, "Swampy", ScorePattern.PRESETS[3]));
-            player.getInventory().setItem(10, bread);
             int slot = 11;
             for (Item item : new Item[] {ModItems.FLOUR.get(), ModItems.SCORING_STENCIL.get(), ModItems.RAW_LOAF.get()}) {
                 player.getInventory().setItem(slot++, new ItemStack(item));
             }
+            Culture child = culture(level).withGenes(culture(level).genes().withMutation(Mutation.LIVELY)).withGiftFrom("Alex");
             for (Strain strain : Strain.values()) {
                 ItemStack bowl = new ItemStack(ModItems.STARTER_BOWL.get());
-                bowl.set(ModDataComponents.CULTURE, Culture.of(strain, 8));
+                bowl.set(ModDataComponents.CULTURE, strain == Strain.MEADOW ? child : Culture.of(strain, 8));
                 player.getInventory().setItem(slot, bowl);
                 ItemStack slice = new ItemStack(ModItems.SOURDOUGH_SLICE.get());
-                slice.set(ModDataComponents.LOAF, new LoafData(strain, Maturity.OLD, "", 0L));
+                slice.set(ModDataComponents.LOAF, LoafData.of(strain, Maturity.OLD, "", 0L));
                 player.getInventory().setItem(slot++ + 9, slice);
             }
         }));
         step(5, "open inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
         step(5, "hover jar", () -> hover(mc, 0));
-        step(10, "screenshot jar tooltip", () -> shot(mc, "5_jar_tooltip"));
-        step(5, "hover bread", () -> hover(mc, 1));
-        step(10, "screenshot bread tooltip", () -> shot(mc, "6_bread_tooltip"));
-        step(20, "finish", () -> {
-            LOGGER.info("[visualtest] FINISHED with {} failures", failures);
-            mc.stop();
+        step(10, "screenshot jar tooltip", () -> shot(mc, "6_jar_tooltip"));
+        step(5, "hover bowl", () -> hover(mc, 5));
+        step(10, "screenshot bowl tooltip", () -> shot(mc, "8_bowl_tooltip"));
+    }
+
+    private static void planMerging(Minecraft mc) {
+        useWith("offer a scoop", frosty(), JAR);
+        expect("merging asks first", (level, player) -> culture(level).genes().second().isEmpty()
+                && player.getMainHandItem().is(ModItems.STARTER_BOWL.get()));
+        step(5, "confirm", () -> click(mc, JAR));
+        expect("two starters became one", (level, player) -> {
+            Culture child = culture(level);
+            return child.genes().main() == Strain.MEADOW && child.genes().second().equals(Optional.of(Strain.FROST)) && child.name().equals("Bubbles")
+                    && child.lineage().parents().size() == 2 && child.days() >= 10 && child.days() < 20
+                    && player.getMainHandItem().is(Items.BOWL) && isDone(level, player, "merged_starters");
+        });
+        useWith("offer the same scoop again", frosty(), JAR);
+        step(5, "try to confirm", () -> click(mc, JAR));
+        expect("nothing new to learn", (level, player) -> player.getMainHandItem().is(ModItems.STARTER_BOWL.get()));
+        step(5, "batter for a gift", () -> server((level, player) -> {
+            level.setBlockAndUpdate(GIFT, ModBlocks.STARTER_JAR.get().defaultBlockState());
+            ((StarterJarBlockEntity) level.getBlockEntity(GIFT)).setContents(JarContents.batter(WorldClock.now(level), "Steve"));
+        }));
+        step(5, "use the gift", () -> click(mc, GIFT));
+        expect("a gift is remembered", (level, player) -> {
+            Culture gift = ((StarterJarBlockEntity) level.getBlockEntity(GIFT)).contents().culture().orElseThrow();
+            level.removeBlock(GIFT, false);
+            return gift.lineage().giftFrom().equals("Alex") && gift.name().equals("Frosty");
         });
     }
 
+    private static void planBlob(Minecraft mc) {
+        List<BlockPos> walls = List.of(JAR.above(), JAR.north(), JAR.east(), JAR.south(), JAR.west());
+        step(5, "close the lid", () -> server((level, player) -> {
+            StarterJarBlockEntity jar = (StarterJarBlockEntity) level.getBlockEntity(JAR);
+            // A mutation from the merge would change the deadlines.
+            Culture plain = culture(level).withGenes(new Genes(Strain.MEADOW, Optional.of(Strain.FROST), Optional.empty()));
+            jar.setContents(JarContents.starter(plain, Optional.of(WorldClock.now(level))));
+            for (BlockPos wall : walls) level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        }));
+        passTime("neglect it for too long", Config.escapeTicks());
+        expect("no room, no escape", (level, player) -> blobs(level).isEmpty() && level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.SOUR);
+        step(5, "open the lid", () -> server((level, player) -> walls.forEach(wall -> level.removeBlock(wall, false))));
+        step(25, "wait for it", () -> {});
+        expect("it climbed out", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.EMPTY
+                && blob(level).culture().name().equals("Bubbles") && !blob(level).isCalm() && blob(level).size() == 2);
+
+        step(5, "drop some wheat", () -> server((level, player) -> {
+            blob(level).teleportTo(3.5, Y, 8.5);
+            ItemEntity wheat = new ItemEntity(level, 7.5, Y, 7.5, new ItemStack(Items.WHEAT));
+            wheat.setDeltaMovement(Vec3.ZERO);
+            level.addFreshEntity(wheat);
+        }));
+        step(160, "let it hop there", () -> {});
+        expect("it ate from the floor", (level, player) -> {
+            LOGGER.info("[visualtest] blob is at {} with size {}", blob(level).position(), blob(level).size());
+            return blob(level).size() == 3 && level.getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(7.5, Y, 7.5)).inflate(5),
+                    item -> item.getItem().is(Items.WHEAT)).isEmpty();
+        });
+        step(5, "hold still", () -> server((level, player) -> {
+            blob(level).setNoAi(true);
+            blob(level).teleportTo(0.5, Y, 7.6);
+        }));
+        interactWith(mc, "catch it too early", new ItemStack(ModItems.STARTER_JAR.get()));
+        expect("it is too wild", (level, player) -> blobs(level).size() == 1 && !player.getMainHandItem().has(ModDataComponents.JAR));
+        interactWith(mc, "feed it", new ItemStack(ModItems.FLOUR.get(), 3));
+        step(5, "feed it again", () -> interact(mc));
+        expect("it calmed down", (level, player) -> blob(level).isCalm() && blob(level).size() == 4 && player.getMainHandItem().getCount() == 1);
+        expect("it survives saving and loading", (level, player) -> {
+            var tag = blob(level).saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            DoughBlob copy = ModEntities.DOUGH_BLOB.get().create(level);
+            copy.load(tag);
+            return copy.culture().equals(blob(level).culture()) && copy.size() == 4 && copy.isCalm()
+                    && copy.color() == blob(level).color() && copy.getBbWidth() == blob(level).getBbWidth() && copy.getBbWidth() < 1;
+        });
+        interactWith(mc, "catch it", new ItemStack(ModItems.STARTER_JAR.get()));
+        expect("it is back in a jar", (level, player) -> {
+            JarContents caught = player.getMainHandItem().get(ModDataComponents.JAR);
+            return blobs(level).isEmpty() && caught.fill() == 4 && caught.culture().orElseThrow().lineage().parents().size() == 2
+                    && isDone(level, player, "caught_dough_blob");
+        });
+        step(5, "take the old jar away", () -> server((level, player) -> level.removeBlock(JAR, false)));
+        step(5, "put it back", () -> click(mc, JAR.below()));
+        expect("home again", (level, player) -> culture(level).name().equals("Bubbles") && level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY);
+        step(5, "burn a blob", () -> server((level, player) -> {
+            DoughBlob victim = spawnBlob(level, 3.5, 8.5, Strain.BOG, 1, 0);
+            victim.igniteForSeconds(10);
+            victim.hurt(level.damageSources().playerAttack(player), 100);
+        }));
+        expect("burnt blobs are bread", (level, player) -> !find(level, player, Items.BREAD).isEmpty());
+    }
+
+    private static ItemStack frosty() {
+        ItemStack scoop = new ItemStack(ModItems.STARTER_BOWL.get());
+        scoop.set(ModDataComponents.CULTURE, Culture.of(Strain.FROST, 20).withName("Frosty"));
+        scoop.set(ModDataComponents.SCOOPED_BY, "Alex");
+        return scoop;
+    }
+
+    private static boolean isDone(ServerLevel level, ServerPlayer player, String advancement) {
+        return player.getAdvancements().getOrStartProgress(level.getServer().getAdvancements().get(StartersDelight.id(advancement))).isDone();
+    }
+
+    private static List<DoughBlob> blobs(ServerLevel level) {
+        return level.getEntitiesOfClass(DoughBlob.class, new AABB(JAR).inflate(24), DoughBlob::isAlive);
+    }
+
+    private static DoughBlob blob(ServerLevel level) {
+        return blobs(level).getFirst();
+    }
+
+    private static void interactWith(Minecraft mc, String name, ItemStack stack) {
+        step(5, "hold: " + name, () -> server((level, player) -> player.setItemInHand(InteractionHand.MAIN_HAND, stack)));
+        step(5, name, () -> interact(mc));
+    }
+
+    private static void interact(Minecraft mc) {
+        DoughBlob target = mc.level.getEntitiesOfClass(DoughBlob.class, mc.player.getBoundingBox().inflate(4)).getFirst();
+        mc.gameMode.interact(mc.player, target, InteractionHand.MAIN_HAND);
+    }
+
+    private static DoughBlob spawnBlob(ServerLevel level, double x, double z, Strain strain, int size, int meals) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("culture", Culture.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, Culture.of(strain, 0)).getOrThrow());
+        tag.putInt("size", size);
+        tag.putInt("meals", meals);
+        DoughBlob blob = ModEntities.DOUGH_BLOB.get().create(level);
+        blob.readAdditionalSaveData(tag);
+        blob.moveTo(x, Y, z, 180, 0);
+        blob.setYBodyRot(180);
+        blob.setYHeadRot(180);
+        level.addFreshEntity(blob);
+        return blob;
+    }
+
     // ------------------------------------------------------------ scene
+
+    private static void buildBlobs(ServerLevel level, ServerPlayer player) {
+        for (int x = -5; x <= 5; x++) level.removeBlock(new BlockPos(x, Y, 3), false);
+        for (Strain strain : Strain.values()) {
+            spawnBlob(level, 2.6 - strain.ordinal() * 1.4, 3.2, strain, strain.ordinal() + 1, strain.ordinal() % 2 == 0 ? 0 : 3).setNoAi(true);
+        }
+    }
 
     private static void buildScene(ServerLevel level, ServerPlayer player) {
         level.setDayTime(6000);
@@ -344,7 +542,7 @@ final class VisualTest {
     private static void loaf(ServerLevel level, int x, BlockState state, Strain strain, long pattern) {
         BlockPos pos = new BlockPos(x, Y, 3);
         level.setBlockAndUpdate(pos, state);
-        ((LoafBlockEntity) level.getBlockEntity(pos)).setData(new LoafData(strain, Maturity.YOUNG, "", pattern));
+        ((LoafBlockEntity) level.getBlockEntity(pos)).setData(LoafData.of(strain, Maturity.YOUNG, "", pattern));
     }
 
     // ------------------------------------------------------------ actions

@@ -314,6 +314,31 @@ def around(side, up=None, down=None):
     return faces
 
 
+def blob_textures():
+    """Unfolded model from DoughBlobModel: the front of the dough is at x 10-19, y 10-16."""
+    faces = {
+        "dough_blob": ["..........", "..DD..DD..", "..DL..DL..", "..........", "...DDDD...", "...DRRD...", "....DD...."],
+        "dough_blob_calm": ["..........", "..........", ".D..D.D..D", "..DD...DD.", "P........P", "....DDD...", ".........."],
+    }
+    colors = {"D": (74, 54, 44), "L": (250, 246, 238), "R": (196, 92, 84), "P": (246, 184, 164)}
+    for name, face in faces.items():
+        image = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+        dough = noise(41, [(252, 246, 234), (246, 238, 222), (255, 251, 242)], (64, 32))
+        for y in range(27):
+            for x in range(40 if y < 17 else 32):
+                image.putpixel((x, y), shade(dough.getpixel((x, y)), {15: -14, 16: -30}.get(y, 0)))
+        for x, y in [(3, 12), (4, 12), (26, 13), (33, 11), (34, 11), (23, 4), (13, 3), (16, 6), (12, 20), (18, 19)]:  # bubbles
+            image.putpixel((x, y), (222, 206, 176, 255))
+        image.alpha_composite(draw(face, colors), (10, 10))
+        cloth = noise(42, [(236, 232, 224), (228, 222, 212), (242, 239, 232)], (28, 8))
+        for x in range(28):
+            cloth.putpixel((x, 7), (150, 104, 62, 255))  # string
+            for y in (1, 4):
+                cloth.putpixel((x, y), shade(cloth.getpixel((x, y)), -18))
+        image.paste(cloth, (32, 17))
+        save(image, f"entity/{name}")
+
+
 def jar_models():
     glass = box([4, 0, 4], [12, 10, 12], around("glass", down="glass"))
     cloth = [
@@ -408,6 +433,7 @@ def item_models():
     flat("starter_bowl", "starter_bowl", "starter_bowl_contents")
     flat("sourdough_slice", "sourdough_slice", "sourdough_slice_crumb")
     flat("scoring_stencil_filled", "scoring_stencil_filled")
+    write_json(ASSETS / "models/item/dough_blob_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
     flat("scoring_stencil", "scoring_stencil",
          overrides=[{"predicate": {f"{MOD}:filled": 1}, "model": f"{MOD}:item/scoring_stencil_filled"}])
 
@@ -480,6 +506,15 @@ def loot():
         {"type": "minecraft:item", "name": f"{MOD}:sourdough_loaf", "conditions": when("sourdough_loaf", eaten="0"),
          "functions": [copy(f"{MOD}:loaf")]}, *slices]}, survives=False)
 
+    write_json(DATA / "loot_table/entities/dough_blob.json", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{
+        "type": "minecraft:item", "name": "farmersdelight:wheat_dough", "functions": [
+            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}},
+            {"function": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}},
+            # A blob that burns to death is bread.
+            {"function": "minecraft:furnace_smelt", "conditions": [
+                {"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_on_fire": True}}}]},
+        ]}]}]})
+
 
 def tags():
     def tag(namespace, path, *values):
@@ -491,15 +526,19 @@ def tags():
     tag("c", "item/foods/bread", f"{MOD}:sourdough_loaf")
     tag("c", "item/foods/edible_when_placed", f"{MOD}:sourdough_loaf")
     tag(MOD, "item/starter_food", "#c:flours")
+    # No sourdough in here: it does not eat its own family.
+    tag(MOD, "item/dough_blob_food", f"#{MOD}:starter_food", "#c:foods/dough", "minecraft:wheat", "minecraft:bread")
     tag("farmersdelight", "block/mineable/knife", f"{MOD}:raw_sourdough_loaf", f"{MOD}:sourdough_loaf")
 
 
 def advancements():
-    def advancement(name, icon, parent=None, trigger=None, **display):
+    def advancement(name, icon, parent=None, custom_trigger=None, **display):
+        done = {"trigger": f"{MOD}:{custom_trigger}"} if custom_trigger else {
+            "trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": icon}]}}
         value = {
             "display": {"icon": {"id": icon}, "title": {"translate": f"advancements.{MOD}.{name}.title"},
                         "description": {"translate": f"advancements.{MOD}.{name}.description"}, **display},
-            "criteria": {"done": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [trigger or {"items": icon}]}}},
+            "criteria": {"done": done},
         }
         if parent:
             value["parent"] = f"{MOD}:{parent}"
@@ -510,6 +549,9 @@ def advancements():
     advancement("starter_bowl", f"{MOD}:starter_bowl", "starter_jar")
     advancement("sourdough_loaf", f"{MOD}:sourdough_loaf", "starter_bowl")
     advancement("scoring_stencil", f"{MOD}:scoring_stencil", "sourdough_loaf")
+    advancement("merged_starters", f"{MOD}:starter_bowl", "starter_bowl", "merged_starters")
+    advancement("starter_mutated", "minecraft:experience_bottle", "merged_starters", "starter_mutated", hidden=True)
+    advancement("caught_dough_blob", f"{MOD}:starter_jar", "starter_bowl", "caught_dough_blob", hidden=True)
 
 
 LANG = {
@@ -517,6 +559,8 @@ LANG = {
     "item.startersdelight.flour": "Flour",
     "item.startersdelight.starter_bowl": "Bowl of Starter",
     "item.startersdelight.starter_bowl.named": "Bowl of %s",
+    "item.startersdelight.dough_blob_spawn_egg": "Dough Blob Spawn Egg",
+    "entity.startersdelight.dough_blob": "Dough Blob",
     "item.startersdelight.sourdough_slice": "Slice of Sourdough",
     "item.startersdelight.scoring_stencil": "Scoring Stencil",
     "block.startersdelight.starter_jar": "Starter Jar",
@@ -532,11 +576,19 @@ LANG = {
     "strain.startersdelight.bog.trait": "Shortens bad effects",
     "strain.startersdelight.ember": "Ember",
     "strain.startersdelight.ember.trait": "Brief fire resistance, rises very fast",
+    "strain.startersdelight.pair": "%s-%s",
+    "mutation.startersdelight.hardy": "Hardy",
+    "mutation.startersdelight.hardy.description": "copes twice as long without food",
+    "mutation.startersdelight.lively": "Lively",
+    "mutation.startersdelight.lively.description": "dough rises twice as fast",
+    "mutation.startersdelight.potent": "Potent",
+    "mutation.startersdelight.potent.description": "bread effects are 50% stronger",
     "maturity.startersdelight.young": "Young",
     "maturity.startersdelight.mature": "Mature",
     "maturity.startersdelight.old": "Old",
     "maturity.startersdelight.heirloom": "Heirloom",
     "starter.startersdelight.unnamed": "The starter",
+    "starter.startersdelight.wild": "a wild %s starter",
     "mood.startersdelight.water": "Filled with water",
     "mood.startersdelight.batter": "Flour and water, put it down to catch wild yeast",
     "mood.startersdelight.happy": "Happy and bubbling",
@@ -547,6 +599,12 @@ LANG = {
     "tooltip.startersdelight.age": "Age: day %s (%s)",
     "tooltip.startersdelight.origin": "Caught in %s",
     "tooltip.startersdelight.origin_by": "Caught in %s by %s",
+    "tooltip.startersdelight.gift_from": "A gift from %s",
+    "tooltip.startersdelight.parents": "Child of %s and %s",
+    "tooltip.startersdelight.mutation": "%s: %s",
+    "tooltip.startersdelight.second_trait": "%s (half as strong)",
+    "tooltip.startersdelight.scooped_by": "Scooped by %s",
+    "tooltip.startersdelight.bowl_hint": "Craft with dough, start a new jar, or stir into another starter",
     "tooltip.startersdelight.made_with": "Made with %s",
     "tooltip.startersdelight.loaf_strain": "%s %s sourdough",
     "tooltip.startersdelight.risen": "Risen and ready to bake",
@@ -563,6 +621,13 @@ LANG = {
     "message.startersdelight.full": "%s is full. Take a scoop with a bowl first.",
     "message.startersdelight.too_hungry_to_share": "%s is too hungry to share. Feed it first.",
     "message.startersdelight.too_little_to_share": "%s is too small to share. Feed it first.",
+    "message.startersdelight.too_hungry_to_merge": "%s is too hungry to meet anyone. Feed it first.",
+    "message.startersdelight.nothing_new": "%s has nothing to learn from this scoop",
+    "message.startersdelight.confirm_merge": "Stir %s into %s? It will be day %s old. Use again to confirm.",
+    "message.startersdelight.merged": "%s is now a %s starter",
+    "message.startersdelight.mutated": "Something odd happened... %s is now %s!",
+    "message.startersdelight.blob_too_wild": "%s squirms out of the jar. It wants %s more to eat.",
+    "message.startersdelight.status.restless": "%s is pushing at the lid! Feed it 3 flour now! (day %s, %s)",
     "message.startersdelight.status.empty": "An empty jar. Add water, then flour.",
     "message.startersdelight.status.water": "Water. Add flour.",
     "message.startersdelight.status.batter": "Catching wild yeast... %s%%",
@@ -591,6 +656,15 @@ LANG = {
     "startersdelight.configuration.hungryAfterDays": "Days until hungry",
     "startersdelight.configuration.sourAfterDays": "Days until sour",
     "startersdelight.configuration.riseDays": "Days for a loaf to rise",
+    "startersdelight.configuration.mutationChance": "Mutation chance when merging",
+    "startersdelight.configuration.doughBlobs": "Neglected starters escape",
+    "startersdelight.configuration.escapeAfterDays": "Days until a starter escapes",
+    "advancements.startersdelight.merged_starters.title": "Family Reunion",
+    "advancements.startersdelight.merged_starters.description": "Stir a scoop of one starter into another",
+    "advancements.startersdelight.starter_mutated.title": "Happy Accident",
+    "advancements.startersdelight.starter_mutated.description": "Get a mutation while merging two starters",
+    "advancements.startersdelight.caught_dough_blob.title": "Back in the Jar",
+    "advancements.startersdelight.caught_dough_blob.description": "Feed a runaway starter until it calms down, then catch it with an empty jar",
     "advancements.startersdelight.root.title": "Starter's Delight",
     "advancements.startersdelight.root.description": "Grind wheat into flour",
     "advancements.startersdelight.starter_jar.title": "A Home for Yeast",
@@ -605,6 +679,7 @@ LANG = {
 
 if __name__ == "__main__":
     textures()
+    blob_textures()
     jar_models()
     loaf_models()
     item_models()

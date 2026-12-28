@@ -1,6 +1,7 @@
 package dev.startersdelight.culture;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.startersdelight.Config;
 import io.netty.buffer.ByteBuf;
@@ -26,14 +27,15 @@ public record JarContents(Stage stage, Optional<Culture> culture, long clock, in
     public static final int MAX_FILL = 4;
     public static final int SOUR_RESCUE_FLOUR = 3;
 
-    public static final Codec<JarContents> CODEC = RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<JarContents> CODEC = RecordCodecBuilder.<JarContents>create(i -> i.group(
             Stage.CODEC.fieldOf("stage").forGetter(JarContents::stage),
             Culture.CODEC.optionalFieldOf("culture").forGetter(JarContents::culture),
             Codec.LONG.optionalFieldOf("clock", 0L).forGetter(JarContents::clock),
             Codec.intRange(1, MAX_FILL).optionalFieldOf("fill", 1).forGetter(JarContents::fill),
             WorldClock.CODEC.optionalFieldOf("updated").forGetter(JarContents::updated),
             Codec.STRING.optionalFieldOf("keeper", "").forGetter(JarContents::keeper)
-    ).apply(i, JarContents::new));
+    ).apply(i, JarContents::new)).validate(contents -> contents.stage != Stage.STARTER || contents.culture.isPresent()
+            ? DataResult.success(contents) : DataResult.error(() -> "A starter needs a culture"));
 
     public static final StreamCodec<ByteBuf, JarContents> STREAM_CODEC = StreamCodec.composite(
             Stage.STREAM_CODEC, JarContents::stage,
@@ -63,8 +65,7 @@ public record JarContents(Stage stage, Optional<Culture> culture, long clock, in
         if (asleep || elapsed == 0L) return with(culture, clock, fill, Optional.of(now));
 
         // A starter only grows older while it is not sour, so neglected ones cannot turn into heirlooms.
-        long healthyTicks = Math.clamp(Config.sourTicks() - clock, 0L, elapsed);
-        Optional<Culture> aged = culture.map(c -> c.withAge(c.ageTicks() + healthyTicks));
+        Optional<Culture> aged = culture.map(c -> c.withAge(c.ageTicks() + Math.clamp(c.sourTicks() - clock, 0L, elapsed)));
         return with(aged, clock + elapsed, fill, Optional.of(now));
     }
 
@@ -74,7 +75,7 @@ public record JarContents(Stage stage, Optional<Culture> culture, long clock, in
 
     /** Turns a finished batter into a starter. */
     public JarContents caught(Strain strain, Optional<ResourceLocation> biome) {
-        Culture caught = new Culture(strain, 0L, "", keeper, biome);
+        Culture caught = new Culture(Genes.of(strain), 0L, "", Lineage.caught(keeper, biome));
         return new JarContents(Stage.STARTER, Optional.of(caught), 0L, fill, updated, "");
     }
 
@@ -83,9 +84,10 @@ public record JarContents(Stage stage, Optional<Culture> culture, long clock, in
             case WATER -> Mood.WATER;
             case BATTER -> Mood.BATTER;
             case STARTER -> {
-                if (clock >= Config.sourTicks()) yield Mood.SOUR;
+                Culture starter = culture.orElseThrow();
+                if (clock >= starter.sourTicks()) yield Mood.SOUR;
                 if (asleep) yield Mood.ASLEEP;
-                yield clock >= Config.hungryTicks() ? Mood.HUNGRY : Mood.HAPPY;
+                yield clock >= starter.hungryTicks() ? Mood.HUNGRY : Mood.HAPPY;
             }
         };
     }
@@ -96,6 +98,24 @@ public record JarContents(Stage stage, Optional<Culture> culture, long clock, in
 
     public JarContents scooped() {
         return with(culture, clock, Math.max(1, fill - 1), updated);
+    }
+
+    /** Replaces the culture after a merge and adds the scoop to the jar. */
+    public JarContents merged(Culture result) {
+        return with(Optional.of(result), clock, Math.min(MAX_FILL, fill + 1), updated);
+    }
+
+    public JarContents withFill(int newFill) {
+        return with(culture, clock, Math.clamp(newFill, 1, MAX_FILL), updated);
+    }
+
+    /** Neglected for so long that it climbs out of the jar. */
+    public boolean wantsToEscape() {
+        return stage == Stage.STARTER && Config.doughBlobs() && ticksUntilEscape() <= 0;
+    }
+
+    public long ticksUntilEscape() {
+        return culture.map(c -> c.escapeTicks() - clock).orElse(Long.MAX_VALUE);
     }
 
     public JarContents renamed(String name) {

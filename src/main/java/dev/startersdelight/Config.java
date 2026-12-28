@@ -20,6 +20,15 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue RISE_DAYS = BUILDER
             .comment("Days a loaf needs to rise at normal temperature.")
             .defineInRange("riseDays", 0.5, 0.0, 1000.0);
+    private static final ModConfigSpec.DoubleValue MUTATION_CHANCE = BUILDER
+            .comment("Chance that merging two starters causes a mutation, if neither of them has one.")
+            .defineInRange("mutationChance", 0.1, 0.0, 1.0);
+    private static final ModConfigSpec.BooleanValue DOUGH_BLOBS = BUILDER
+            .comment("Whether starters that stay sour for too long climb out of their jar.")
+            .define("doughBlobs", true);
+    private static final ModConfigSpec.DoubleValue ESCAPE_AFTER_DAYS = BUILDER
+            .comment("Days after a feeding until a starter escapes.")
+            .defineInRange("escapeAfterDays", 9.0, 0.03, 1000.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
@@ -38,12 +47,28 @@ public final class Config {
         return Math.max(ticks(SOUR_AFTER_DAYS), hungryTicks() + 1);
     }
 
+    /** Never earlier than sour, so there is always a warning. */
+    public static long escapeTicks() {
+        return Math.max(ticks(ESCAPE_AFTER_DAYS), sourTicks() + 1);
+    }
+
+    public static boolean doughBlobs() {
+        return get(DOUGH_BLOBS);
+    }
+
+    public static double mutationChance() {
+        return get(MUTATION_CHANCE);
+    }
+
     public static long riseTicks() {
         return ticks(RISE_DAYS);
     }
 
     private static long ticks(ModConfigSpec.DoubleValue days) {
-        double value = SPEC.isLoaded() ? days.get() : days.getDefault();
-        return Math.round(value * TICKS_PER_DAY);
+        return Math.round(get(days) * TICKS_PER_DAY);
+    }
+
+    private static <T> T get(ModConfigSpec.ConfigValue<T> value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 }

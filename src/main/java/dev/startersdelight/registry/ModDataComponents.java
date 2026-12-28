@@ -8,6 +8,7 @@ import dev.startersdelight.culture.LoafData;
 import dev.startersdelight.culture.ScorePattern;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Unit;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -24,6 +25,10 @@ public final class ModDataComponents {
     /** The starter inside a bowl. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Culture>> CULTURE = REGISTER.registerComponentType(
             "culture", b -> b.persistent(Culture.CODEC).networkSynchronized(Culture.STREAM_CODEC));
+
+    /** Name of the player who filled a bowl, so the starter remembers it when somebody else uses the scoop. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> SCOOPED_BY = REGISTER.registerComponentType(
+            "scooped_by", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LoafData>> LOAF = REGISTER.registerComponentType(
             "loaf", b -> b.persistent(LoafData.CODEC).networkSynchronized(LoafData.STREAM_CODEC));
