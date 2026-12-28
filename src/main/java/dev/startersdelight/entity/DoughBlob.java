@@ -45,6 +45,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -55,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A starter that was neglected for so long that it went looking for food itself. It carries its whole culture along, so
- * nothing is lost as long as somebody feeds it and puts it back into a jar.
+ * it can be fed and put back into a jar. If it dies, a scoop of it stays behind.
  */
 public class DoughBlob extends PathfinderMob {
     /** Meals until it calms down. The same amount of flour that would have rescued it inside the jar. */
@@ -209,14 +210,34 @@ public class DoughBlob extends PathfinderMob {
             playSound(SoundEvents.SLIME_SQUISH_SMALL, 1.0F, 1.2F);
             return;
         }
-        // Somebody may have used a name tag on it in the meantime.
-        Culture caught = culture.withName(hasCustomName() ? getCustomName().getString() : culture.name());
-        JarContents contents = JarContents.starter(caught, Optional.of(WorldClock.now(level()))).withFill(size);
+        JarContents contents = JarContents.starter(namedCulture(), Optional.of(WorldClock.now(level()))).withFill(size);
         player.setItemInHand(hand, ItemUtils.createFilledResult(jar, player, StarterJarItem.filled(contents)));
         level().playSound(null, blockPosition(), SoundEvents.BUCKET_FILL_TADPOLE, SoundSource.NEUTRAL, 1.0F, 0.8F);
         if (player instanceof ServerPlayer serverPlayer) ModTriggers.CAUGHT_DOUGH_BLOB.get().trigger(serverPlayer);
         dropLeash(true, true);
         discard();
+    }
+
+    /** The culture under its current name. Somebody may have used a name tag since it left the jar. */
+    private Culture namedCulture() {
+        return hasCustomName() ? culture.withName(getCustomName().getString()) : culture;
+    }
+
+    /**
+     * Leaves a scoop behind, so a starter that took months to raise is never lost to one accident. This is a possession
+     * rather than loot, so it also drops when the doMobLoot game rule is off.
+     */
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        ItemStack scoop = new ItemStack(ModItems.STARTER_BOWL.get());
+        scoop.set(ModDataComponents.CULTURE, namedCulture().forSharing());
+        ItemEntity item = spawnAtLocation(scoop);
+        if (item != null) {
+            // Whatever killed the blob, often lava, must not get the scoop as well. And nobody may be around to pick it up.
+            item.setInvulnerable(true);
+            item.setUnlimitedLifetime();
+        }
     }
 
     // ------------------------------------------------------------ looks and sounds

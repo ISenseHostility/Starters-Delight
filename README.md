@@ -2,7 +2,7 @@
 
 A Farmer's Delight addon about a living sourdough starter. Catch wild yeast, name it, feed it, bake with it and pass it on.
 
-**Prototype 0.2.0** for Minecraft 1.21.1, NeoForge 21.1.219 or newer, and Farmer's Delight 1.3 or newer.
+**Prototype 0.2.1** for Minecraft 1.21.1, NeoForge 21.1.219 or newer, and Farmer's Delight 1.3 or newer.
 
 ## How to play
 
@@ -36,7 +36,7 @@ Stir a scoop into another starter to merge them. The first click tells you what 
 
 A starter that gets no food for 9 days climbs out of its jar and becomes a **Dough Blob**. On the last day you can hear and see it pushing at the lid.
 
-- It keeps its strains, age, name and family, so nothing is lost while it lives. If it dies, the starter is gone and only dough is left.
+- It keeps its strains, age, name and family. If it dies, it leaves some dough and a scoop of itself, so you can start it again in a jar of water and flour. The scoop does not burn or despawn, but it can fall into the void.
 - It hops after flour, dough, wheat and bread, and eats them from the ground (unless `mobGriefing` is off).
 - Three meals calm it down. Then use an empty Starter Jar on it to bring it home.
 - A jar with a block on every side keeps it in. So does ice. Jars in your inventory are safe too.
