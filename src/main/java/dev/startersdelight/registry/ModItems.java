@@ -9,6 +9,7 @@ import dev.startersdelight.item.StencilItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -30,6 +31,9 @@ public final class ModItems {
             LoafSliceItem::new, new Item.Properties().food(SLICE_FOOD));
     public static final DeferredItem<StencilItem> SCORING_STENCIL = REGISTER.registerItem("scoring_stencil",
             StencilItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<DeferredSpawnEggItem> DOUGH_BLOB_SPAWN_EGG = REGISTER.registerItem("dough_blob_spawn_egg",
+            p -> new DeferredSpawnEggItem(ModEntities.DOUGH_BLOB, 0xF4EAD2, 0xD9A24A, p));
 
     private ModItems() {}
 }

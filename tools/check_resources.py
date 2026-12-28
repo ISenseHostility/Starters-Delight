@@ -67,32 +67,52 @@ need([o["model"].rsplit("_", 1)[1] for o in overrides] == moods, "starter_jar it
 items = re.findall(r'register(?:Simple)?Item\("(\w+)"', CODE)
 blocks = re.findall(r'registerBlock\("(\w+)"', CODE)
 lang = files[ASSETS / "lang/en_us.json"]
-need(len(items) == 7 and len(blocks) == 3, f"found {items} and {blocks}")
+need(len(items) == 8 and len(blocks) == 3, f"found {items} and {blocks}")
 for item in items:
     need((ASSETS / f"models/item/{item}.json").exists(), f"{item}: no item model")
     need(f"{'block' if item in blocks else 'item'}.startersdelight.{item}" in lang, f"{item}: no name")
 for block in blocks:
     need((RES / f"data/startersdelight/loot_table/blocks/{block}.json").exists(), f"{block}: no loot table")
 
+entities = re.findall(r'REGISTER\.register\("(\w+)",\s+id -> EntityType', CODE)
+need(entities == ["dough_blob"], f"found entities {entities}")
+for entity in entities:
+    need((RES / f"data/startersdelight/loot_table/entities/{entity}.json").exists(), f"{entity}: no loot table")
+    need(f"entity.startersdelight.{entity}" in lang, f"{entity}: no name")
+for texture in re.findall(r'id\("(textures/[\w/.]+)"\)', CODE):
+    need((ASSETS / texture).exists(), f"missing {texture}")
+
 # Recipes and loot only mention our own things if they exist
 serializers = set(re.findall(r'REGISTER\.register\("(\w+)"', CODE))
 components = set(re.findall(r'registerComponentType\(\s*"(\w+)"', CODE))
-known = set(items) | set(blocks) | serializers | components | {"starter_food"}
+known = set(items) | set(blocks) | serializers | components | set(re.findall(r'StartersDelight\.id\("(\w+)"\)', CODE))
 for path, value in files.items():
     if "data" in path.parts and "advancement" not in path.parts:
         for reference in re.findall(r'"#?startersdelight:([\w/]+)"', json.dumps(value)):
             need(reference in known, f"{path.name}: unknown reference {reference}")
 
 # Translations used by the code
-used = set(re.findall(r'"((?:message|tooltip|screen|starter|itemGroup)\.startersdelight(?:\.[\w]+)*)"', CODE))
+used = set(re.findall(r'"((?:message|tooltip|screen|starter|strain|itemGroup)\.startersdelight(?:\.[\w]+)*)"', CODE))
 for key in used:
     need(key in lang, f"missing translation {key}")
 for mood in moods:
     need(f"message.startersdelight.status.{mood}" in lang, f"missing status text for {mood}")
+need("message.startersdelight.status.restless" in lang, "missing status text for restless")
 strains = re.findall(r'^\s+[A-Z]+\("(\w+)", 0x', CODE, re.M)
 need(len(strains) == 4, f"strains found: {strains}")
 for strain in strains:
     need(f"strain.startersdelight.{strain}" in lang and f"strain.startersdelight.{strain}.trait" in lang, f"missing text for {strain}")
+mutations = re.findall(r'^\s+[A-Z]+\("(\w+)"', next((ROOT / "src/main/java").rglob("Mutation.java")).read_text(encoding="utf-8"), re.M)
+need(len(mutations) == 3, f"mutations found: {mutations}")
+for mutation in mutations:
+    need(f"mutation.startersdelight.{mutation}" in lang and f"mutation.startersdelight.{mutation}.description" in lang, f"missing text for {mutation}")
+for option in re.findall(r'\.define(?:InRange)?\("(\w+)"', CODE):
+    need(f"startersdelight.configuration.{option}" in lang, f"config option {option} has no name")
+for path, value in files.items():
+    if "advancement" in path.parts:
+        for criterion in value["criteria"].values():
+            if own(criterion["trigger"]):
+                need(own(criterion["trigger"]) in serializers, f"{path.name}: unknown trigger {criterion['trigger']}")
 for path, value in files.items():
     if "recipes" in path.parts:
         for recipe in value["rewards"]["recipes"]:

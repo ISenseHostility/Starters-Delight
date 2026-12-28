@@ -1,0 +1,20 @@
+{
+  "display": {
+    "icon": {
+      "id": "startersdelight:starter_jar"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.caught_dough_blob.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.caught_dough_blob.description"
+    },
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "startersdelight:caught_dough_blob"
+    }
+  },
+  "parent": "startersdelight:starter_bowl"
+}

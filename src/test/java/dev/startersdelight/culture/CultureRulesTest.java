@@ -5,16 +5,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import dev.startersdelight.Config;
 import dev.startersdelight.culture.JarContents.Mood;
+import dev.startersdelight.culture.Lineage.Parent;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
 
 /** The rules of a starter's life. Config is not loaded here, so these use the default settings. */
@@ -46,7 +50,7 @@ class CultureRulesTest {
         assertTrue(done.readyToCatch());
 
         Culture caught = done.caught(Strain.BOG, Optional.empty()).culture().orElseThrow();
-        assertEquals("Alex", caught.caughtBy());
+        assertEquals("Alex", caught.lineage().caughtBy());
         assertEquals(0, caught.ageTicks());
     }
 
@@ -135,13 +139,108 @@ class CultureRulesTest {
 
     @Test
     void dataSurvivesDiskAndNetwork() {
-        Culture culture = new Culture(Strain.FROST, 123_456, "Büßer 🍞", "Alex", Optional.of(ResourceLocation.withDefaultNamespace("grove")));
+        Culture culture = new Culture(new Genes(Strain.FROST, Optional.of(Strain.EMBER), Optional.of(Mutation.LIVELY)), 123_456, "Büßer 🍞",
+                new Lineage("Alex", Optional.of(ResourceLocation.withDefaultNamespace("grove")), "Steve",
+                        List.of(new Parent("Mum", Strain.FROST), new Parent("", Strain.EMBER))));
+        roundTrip(LoafData.CODEC, LoafData.STREAM_CODEC, culture.toLoaf());
         roundTrip(Culture.CODEC, Culture.STREAM_CODEC, culture);
-        roundTrip(LoafData.CODEC, LoafData.STREAM_CODEC, new LoafData(Strain.EMBER, Maturity.HEIRLOOM, "Cinder", Long.MIN_VALUE | 1));
+        roundTrip(LoafData.CODEC, LoafData.STREAM_CODEC, LoafData.of(Strain.EMBER, Maturity.HEIRLOOM, "Cinder", Long.MIN_VALUE | 1));
         roundTrip(LoafData.CODEC, LoafData.STREAM_CODEC, LoafData.DEFAULT);
         roundTrip(JarContents.CODEC, JarContents.STREAM_CODEC, JarContents.water());
         roundTrip(JarContents.CODEC, JarContents.STREAM_CODEC, JarContents.batter(START, "Alex"));
         roundTrip(JarContents.CODEC, JarContents.STREAM_CODEC, JarContents.starter(culture, Optional.of(START)).fed());
+    }
+
+    /** Worlds made with version 0.1.0 have no second strain, mutation, parents or gifts. */
+    @Test
+    void oldSavesStillLoad() {
+        var jar = JsonParser.parseString("""
+                {"stage": "starter", "clock": 40, "fill": 3, "updated": {"day_time": 1, "game_time": 2}, "culture":
+                {"strain": "bog", "age": 48000, "name": "Swampy", "caught_by": "Alex", "origin": "minecraft:swamp"}}""");
+        Culture culture = JarContents.CODEC.parse(JsonOps.INSTANCE, jar).getOrThrow().culture().orElseThrow();
+        assertEquals(Genes.of(Strain.BOG), culture.genes());
+        assertEquals(Lineage.caught("Alex", Optional.of(ResourceLocation.withDefaultNamespace("swamp"))), culture.lineage());
+        assertEquals("Swampy", culture.name());
+        assertEquals(2, culture.days());
+
+        var loaf = JsonParser.parseString("{\"strain\": \"ember\", \"maturity\": \"old\", \"starter_name\": \"Cinder\", \"pattern\": 5}");
+        assertEquals(LoafData.of(Strain.EMBER, Maturity.OLD, "Cinder", 5L), LoafData.CODEC.parse(JsonOps.INSTANCE, loaf).getOrThrow());
+    }
+
+    @Test
+    void aStarterWithoutCultureIsRejected() {
+        assertTrue(JarContents.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"stage\": \"starter\"}")).isError());
+    }
+
+    @Test
+    void mergingKeepsTheMainStrainAndAddsTheOther() {
+        Culture bubbles = Culture.of(Strain.MEADOW, 100).withName("Bubbles");
+        Culture frosty = Culture.of(Strain.FROST, 20).withName("Frosty");
+        Culture child = bubbles.mergedWith(frosty, RandomSource.create(1), 0).orElseThrow();
+        assertEquals(new Genes(Strain.MEADOW, Optional.of(Strain.FROST), Optional.empty()), child.genes());
+        assertEquals("Bubbles", child.name());
+        assertEquals(60, child.days());
+        assertEquals(List.of(new Parent("Bubbles", Strain.MEADOW), new Parent("Frosty", Strain.FROST)), child.lineage().parents());
+
+        // A third starter replaces the second strain, and a scoop of a child brings its other strain.
+        assertEquals(Optional.of(Strain.BOG), child.mergedWith(Culture.of(Strain.BOG, 0), RandomSource.create(1), 0).orElseThrow().genes().second());
+        assertEquals(Optional.of(Strain.FROST), bubbles.mergedWith(child, RandomSource.create(1), 0).orElseThrow().genes().second());
+    }
+
+    @Test
+    void mergingTheSameStrainDoesNothing() {
+        Culture meadow = Culture.of(Strain.MEADOW, 5);
+        assertTrue(meadow.mergedWith(Culture.of(Strain.MEADOW, 50), RandomSource.create(1), 1).isEmpty());
+        Culture mixed = meadow.mergedWith(Culture.of(Strain.EMBER, 5), RandomSource.create(1), 0).orElseThrow();
+        assertTrue(mixed.mergedWith(Culture.of(Strain.EMBER, 5), RandomSource.create(1), 1).isEmpty(), "no rerolling with the same scoop");
+    }
+
+    @Test
+    void mutationsAppearAndAreInherited() {
+        Culture meadow = Culture.of(Strain.MEADOW, 5);
+        Culture bog = Culture.of(Strain.BOG, 5);
+        assertTrue(meadow.mergedWith(bog, RandomSource.create(1), 1).orElseThrow().genes().mutation().isPresent());
+
+        Culture potentBog = bog.withGenes(bog.genes().withMutation(Mutation.POTENT));
+        Culture hardyMeadow = meadow.withGenes(meadow.genes().withMutation(Mutation.HARDY));
+        assertEquals(Optional.of(Mutation.POTENT), meadow.mergedWith(potentBog, RandomSource.create(1), 0).orElseThrow().genes().mutation());
+        assertEquals(Optional.of(Mutation.HARDY), hardyMeadow.mergedWith(potentBog, RandomSource.create(1), 0).orElseThrow().genes().mutation());
+        // The same strain can still pass on a mutation.
+        assertEquals(Optional.of(Mutation.HARDY), meadow.mergedWith(hardyMeadow, RandomSource.create(1), 0).orElseThrow().genes().mutation());
+    }
+
+    @Test
+    void mutationChanceIsAboutRight() {
+        RandomSource random = RandomSource.create(7);
+        int mutations = 0;
+        for (int i = 0; i < 10_000; i++) {
+            if (Culture.of(Strain.MEADOW, 0).mergedWith(Culture.of(Strain.BOG, 0), random, 0.1).orElseThrow().genes().mutation().isPresent()) mutations++;
+        }
+        assertEquals(1000, mutations, 150);
+    }
+
+    @Test
+    void genesChangeRisingAndPatience() {
+        Genes meadow = Genes.of(Strain.MEADOW);
+        Genes mixed = new Genes(Strain.MEADOW, Optional.of(Strain.EMBER), Optional.empty());
+        assertTrue(mixed.riseSpeed() > meadow.riseSpeed() && mixed.riseSpeed() < Genes.of(Strain.EMBER).riseSpeed());
+        assertEquals(2 * meadow.riseSpeed(), meadow.withMutation(Mutation.LIVELY).riseSpeed());
+
+        Culture hardy = Culture.of(Strain.MEADOW, 0).withGenes(meadow.withMutation(Mutation.HARDY));
+        JarContents jar = JarContents.starter(hardy, Optional.of(START));
+        assertEquals(Mood.HAPPY, jar.advance(after(2 * Config.hungryTicks() - 1), false).mood(false));
+        assertEquals(Mood.HUNGRY, jar.advance(after(2 * Config.hungryTicks()), false).mood(false));
+        assertEquals(Mood.SOUR, jar.advance(after(2 * Config.sourTicks()), false).mood(false));
+    }
+
+    @Test
+    void neglectedStartersEscapeAfterAWarning() {
+        assertFalse(starter(0).advance(after(Config.sourTicks()), false).wantsToEscape(), "it turns sour first");
+        assertFalse(starter(0).advance(after(Config.escapeTicks() - 1), false).wantsToEscape());
+        assertTrue(starter(0).advance(after(Config.escapeTicks()), false).wantsToEscape());
+        assertFalse(starter(0).advance(after(Config.escapeTicks()), false).fed().wantsToEscape());
+        assertFalse(starter(0).advance(after(500 * DAY), true).wantsToEscape(), "ice keeps it asleep");
+        assertFalse(JarContents.batter(START, "Alex").advance(after(500 * DAY), false).wantsToEscape());
     }
 
     private static <T> void roundTrip(Codec<T> codec, StreamCodec<ByteBuf, T> streamCodec, T value) {

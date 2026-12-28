@@ -1,6 +1,7 @@
 package dev.startersdelight.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.startersdelight.Config;
 import dev.startersdelight.culture.Culture;
 import dev.startersdelight.culture.JarContents;
 import dev.startersdelight.culture.JarContents.Mood;
@@ -9,11 +10,14 @@ import dev.startersdelight.registry.ModBlockEntities;
 import dev.startersdelight.registry.ModDataComponents;
 import dev.startersdelight.registry.ModItems;
 import dev.startersdelight.registry.ModTagKeys;
+import dev.startersdelight.registry.ModTriggers;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -91,14 +95,18 @@ public class StarterJarBlock extends BaseEntityBlock {
         } else if (stack.is(ModTagKeys.STARTER_FOOD)) {
             addFlour(stack, level, pos, player, jar, contents, mood);
         } else if (stack.is(ModItems.STARTER_BOWL.get())) {
-            Culture culture = stack.get(ModDataComponents.CULTURE);
-            if (mood != Mood.BATTER || culture == null) {
+            Culture scoop = stack.get(ModDataComponents.CULTURE);
+            if (scoop == null || (mood != Mood.BATTER && !mood.isStarter())) {
                 tell(player, "message.startersdelight.needs_batter");
-                return;
+            } else if (mood == Mood.BATTER) {
+                String giver = stack.getOrDefault(ModDataComponents.SCOOPED_BY, "");
+                boolean gift = !giver.isEmpty() && !giver.equals(player.getGameProfile().getName());
+                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BOWL)));
+                jar.setContents(JarContents.starter(gift ? scoop.withGiftFrom(giver) : scoop, Optional.of(WorldClock.now(level))));
+                play(level, pos, SoundEvents.HONEY_BLOCK_PLACE);
+            } else {
+                merge(stack, (ServerLevel) level, pos, player, hand, jar, contents, mood, scoop);
             }
-            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BOWL)));
-            jar.setContents(JarContents.starter(culture, Optional.of(WorldClock.now(level))));
-            play(level, pos, SoundEvents.HONEY_BLOCK_PLACE);
         } else if (stack.is(Items.BOWL)) {
             takeScoop(stack, level, pos, player, hand, jar, contents, mood);
         } else if (stack.is(Items.NAME_TAG)) {
@@ -147,6 +155,47 @@ public class StarterJarBlock extends BaseEntityBlock {
         play(level, pos, SoundEvents.HONEY_BLOCK_PLACE);
     }
 
+    private static void merge(ItemStack stack, ServerLevel level, BlockPos pos, Player player, InteractionHand hand,
+                              StarterJarBlockEntity jar, JarContents contents, Mood mood, Culture scoop) {
+        Culture current = contents.culture().orElseThrow();
+        if (mood == Mood.HUNGRY || mood == Mood.SOUR) {
+            tell(player, "message.startersdelight.too_hungry_to_merge", jar.displayName());
+            return;
+        }
+        if (contents.fill() == JarContents.MAX_FILL) {
+            tell(player, "message.startersdelight.full", jar.displayName());
+            return;
+        }
+        Culture result = current.mergedWith(scoop, level.random, Config.mutationChance()).orElse(null);
+        if (result == null) {
+            tell(player, "message.startersdelight.nothing_new", jar.displayName());
+            return;
+        }
+        // Merging cannot be undone and changes the age, so the first click only explains what will happen.
+        if (!jar.confirmMerge(player, scoop)) {
+            tell(player, "message.startersdelight.confirm_merge", scoop.familyName(), current.familyName(), result.days());
+            return;
+        }
+        player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.BOWL)));
+        jar.setContents(contents.merged(result));
+        play(level, pos, SoundEvents.HONEY_BLOCK_PLACE);
+
+        boolean mutated = result.genes().mutation().isPresent()
+                && current.genes().mutation().isEmpty() && scoop.genes().mutation().isEmpty();
+        if (mutated) {
+            tell(player, "message.startersdelight.mutated", jar.displayName(), result.genes().mutation().orElseThrow().displayName());
+            play(level, pos, SoundEvents.ENCHANTMENT_TABLE_USE);
+        } else {
+            tell(player, "message.startersdelight.merged", jar.displayName(), result.genes().strainNames());
+        }
+        level.sendParticles(mutated ? ParticleTypes.WITCH : ParticleTypes.HAPPY_VILLAGER,
+                pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 12, 0.25, 0.25, 0.25, 0);
+        if (player instanceof ServerPlayer serverPlayer) {
+            ModTriggers.MERGED_STARTERS.get().trigger(serverPlayer);
+            if (mutated) ModTriggers.STARTER_MUTATED.get().trigger(serverPlayer);
+        }
+    }
+
     private static void takeScoop(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand,
                                   StarterJarBlockEntity jar, @Nullable JarContents contents, Mood mood) {
         if (!mood.isStarter()) {
@@ -158,6 +207,7 @@ public class StarterJarBlock extends BaseEntityBlock {
         } else {
             ItemStack scoop = new ItemStack(ModItems.STARTER_BOWL.get());
             scoop.set(ModDataComponents.CULTURE, contents.culture().orElseThrow().forSharing());
+            scoop.set(ModDataComponents.SCOOPED_BY, player.getGameProfile().getName());
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, scoop));
             jar.setContents(contents.scooped());
             play(level, pos, SoundEvents.HONEY_BLOCK_BREAK);
