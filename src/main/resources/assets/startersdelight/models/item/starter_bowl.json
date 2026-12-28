@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "startersdelight:item/starter_bowl",
+    "layer1": "startersdelight:item/starter_bowl_contents"
+  }
+}

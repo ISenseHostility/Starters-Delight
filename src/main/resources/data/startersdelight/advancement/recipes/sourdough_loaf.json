@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "startersdelight:raw_sourdough_loaf"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "startersdelight:scoring_stencil",
+      "startersdelight:sourdough_loaf_smelting",
+      "startersdelight:sourdough_loaf_smoking",
+      "startersdelight:sourdough_loaf_campfire"
+    ]
+  }
+}

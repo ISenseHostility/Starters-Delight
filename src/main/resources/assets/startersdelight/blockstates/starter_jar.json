@@ -1,0 +1,225 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "startersdelight:block/starter_jar"
+      }
+    },
+    {
+      "when": {
+        "mood": "water",
+        "fill": "1"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_water_1"
+      }
+    },
+    {
+      "when": {
+        "mood": "water",
+        "fill": "2"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_water_2"
+      }
+    },
+    {
+      "when": {
+        "mood": "water",
+        "fill": "3"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_water_3"
+      }
+    },
+    {
+      "when": {
+        "mood": "water",
+        "fill": "4"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_water_4"
+      }
+    },
+    {
+      "when": {
+        "mood": "batter",
+        "fill": "1"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_batter_1"
+      }
+    },
+    {
+      "when": {
+        "mood": "batter",
+        "fill": "2"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_batter_2"
+      }
+    },
+    {
+      "when": {
+        "mood": "batter",
+        "fill": "3"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_batter_3"
+      }
+    },
+    {
+      "when": {
+        "mood": "batter",
+        "fill": "4"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_batter_4"
+      }
+    },
+    {
+      "when": {
+        "mood": "happy",
+        "fill": "1"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_happy_1"
+      }
+    },
+    {
+      "when": {
+        "mood": "happy",
+        "fill": "2"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_happy_2"
+      }
+    },
+    {
+      "when": {
+        "mood": "happy",
+        "fill": "3"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_happy_3"
+      }
+    },
+    {
+      "when": {
+        "mood": "happy",
+        "fill": "4"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_happy_4"
+      }
+    },
+    {
+      "when": {
+        "mood": "hungry",
+        "fill": "1"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_hungry_1"
+      }
+    },
+    {
+      "when": {
+        "mood": "hungry",
+        "fill": "2"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_hungry_2"
+      }
+    },
+    {
+      "when": {
+        "mood": "hungry",
+        "fill": "3"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_hungry_3"
+      }
+    },
+    {
+      "when": {
+        "mood": "hungry",
+        "fill": "4"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_hungry_4"
+      }
+    },
+    {
+      "when": {
+        "mood": "sour",
+        "fill": "1"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_sour_1"
+      }
+    },
+    {
+      "when": {
+        "mood": "sour",
+        "fill": "2"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_sour_2"
+      }
+    },
+    {
+      "when": {
+        "mood": "sour",
+        "fill": "3"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_sour_3"
+      }
+    },
+    {
+      "when": {
+        "mood": "sour",
+        "fill": "4"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_sour_4"
+      }
+    },
+    {
+      "when": {
+        "mood": "asleep",
+        "fill": "1"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_asleep_1"
+      }
+    },
+    {
+      "when": {
+        "mood": "asleep",
+        "fill": "2"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_asleep_2"
+      }
+    },
+    {
+      "when": {
+        "mood": "asleep",
+        "fill": "3"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_asleep_3"
+      }
+    },
+    {
+      "when": {
+        "mood": "asleep",
+        "fill": "4"
+      },
+      "apply": {
+        "model": "startersdelight:block/jar/starter_jar_asleep_4"
+      }
+    }
+  ]
+}

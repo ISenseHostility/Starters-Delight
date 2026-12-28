@@ -1,0 +1,67 @@
+{
+  "textures": {
+    "particle": "startersdelight:block/jar_batter",
+    "contents": "startersdelight:block/jar_batter"
+  },
+  "elements": [
+    {
+      "from": [
+        4.5,
+        0.5,
+        4.5
+      ],
+      "to": [
+        11.5,
+        7.1,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            8.9,
+            11.5,
+            15.5
+          ],
+          "texture": "#contents"
+        },
+        "south": {
+          "uv": [
+            4.5,
+            8.9,
+            11.5,
+            15.5
+          ],
+          "texture": "#contents"
+        },
+        "west": {
+          "uv": [
+            4.5,
+            8.9,
+            11.5,
+            15.5
+          ],
+          "texture": "#contents"
+        },
+        "east": {
+          "uv": [
+            4.5,
+            8.9,
+            11.5,
+            15.5
+          ],
+          "texture": "#contents"
+        },
+        "up": {
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": "#contents"
+        }
+      }
+    }
+  ]
+}

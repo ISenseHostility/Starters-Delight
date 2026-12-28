@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "eaten=0,facing=north": {
+      "model": "startersdelight:block/sourdough_loaf_0"
+    },
+    "eaten=1,facing=north": {
+      "model": "startersdelight:block/sourdough_loaf_1"
+    },
+    "eaten=2,facing=north": {
+      "model": "startersdelight:block/sourdough_loaf_2"
+    },
+    "eaten=3,facing=north": {
+      "model": "startersdelight:block/sourdough_loaf_3"
+    },
+    "eaten=0,facing=east": {
+      "model": "startersdelight:block/sourdough_loaf_0",
+      "y": 90
+    },
+    "eaten=1,facing=east": {
+      "model": "startersdelight:block/sourdough_loaf_1",
+      "y": 90
+    },
+    "eaten=2,facing=east": {
+      "model": "startersdelight:block/sourdough_loaf_2",
+      "y": 90
+    },
+    "eaten=3,facing=east": {
+      "model": "startersdelight:block/sourdough_loaf_3",
+      "y": 90
+    },
+    "eaten=0,facing=south": {
+      "model": "startersdelight:block/sourdough_loaf_0",
+      "y": 180
+    },
+    "eaten=1,facing=south": {
+      "model": "startersdelight:block/sourdough_loaf_1",
+      "y": 180
+    },
+    "eaten=2,facing=south": {
+      "model": "startersdelight:block/sourdough_loaf_2",
+      "y": 180
+    },
+    "eaten=3,facing=south": {
+      "model": "startersdelight:block/sourdough_loaf_3",
+      "y": 180
+    },
+    "eaten=0,facing=west": {
+      "model": "startersdelight:block/sourdough_loaf_0",
+      "y": 270
+    },
+    "eaten=1,facing=west": {
+      "model": "startersdelight:block/sourdough_loaf_1",
+      "y": 270
+    },
+    "eaten=2,facing=west": {
+      "model": "startersdelight:block/sourdough_loaf_2",
+      "y": 270
+    },
+    "eaten=3,facing=west": {
+      "model": "startersdelight:block/sourdough_loaf_3",
+      "y": 270
+    }
+  }
+}
