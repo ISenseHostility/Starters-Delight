@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -84,6 +85,7 @@ final class VisualTest {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int Y = -59;
     private static final BlockPos JAR = new BlockPos(1, Y, 11);
+    private static final BlockPos LAVA = new BlockPos(6, Y - 1, 6);
     private static final BlockPos GIFT = new BlockPos(0, Y, 12);
     private static final BlockPos LOAF = new BlockPos(0, Y, 11);
     private static final BlockPos FURNACE = new BlockPos(-1, Y, 11);
@@ -91,10 +93,12 @@ final class VisualTest {
     private static final BlockPos SECOND_LOAF = new BlockPos(2, Y, 11);
     private static final LoafData STOVE_LOAF = LoafData.of(Strain.EMBER, Maturity.HEIRLOOM, "Cinder", ScorePattern.PRESETS[3]);
 
-    private record Step(int waitTicks, String name, Runnable action) {}
+    /** Runs its action after some client ticks, once it is ready. */
+    private record Step(int waitTicks, BooleanSupplier ready, String name, Runnable action) {}
 
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     private static int wait;
+    private static long waitingSince;
     private static int failures;
     private static boolean started;
 
@@ -123,7 +127,8 @@ final class VisualTest {
             return;
         }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || STEPS.isEmpty()) return;
-        if (++wait < STEPS.peek().waitTicks) return;
+        if (wait++ == 0) waitingSince = mc.getSingleplayerServer().overworld().getGameTime();
+        if (wait < STEPS.peek().waitTicks || !STEPS.peek().ready.getAsBoolean()) return;
         wait = 0;
         Step step = STEPS.poll();
         try {
@@ -143,7 +148,7 @@ final class VisualTest {
             // The jars would all turn into blobs when time passes.
             for (int x = -5; x <= 4; x++) level.removeBlock(new BlockPos(x, Y, 4), false);
             blobs(level).forEach(DoughBlob::discard);
-            level.getServer().tickRateManager().setTickRate(40);
+            level.getServer().tickRateManager().setTickRate(60);
         }));
 
         look(0.5, Y + 0.2, 9.2, 0, 25);
@@ -194,7 +199,8 @@ final class VisualTest {
             furnace.setItem(0, loaf);
             furnace.setItem(1, new ItemStack(Items.COAL));
         }));
-        step(215, "take bread out", () -> server((level, player) -> {
+        waitFor("wait for the furnace", 300, (level, player) -> !((FurnaceBlockEntity) level.getBlockEntity(FURNACE)).getItem(2).isEmpty());
+        step(5, "take bread out", () -> server((level, player) -> {
             ItemStack bread = ((FurnaceBlockEntity) level.getBlockEntity(FURNACE)).getItem(2);
             check(bread.is(ModItems.SOURDOUGH_LOAF.get()), "furnace made " + bread);
             LoafData data = bread.get(ModDataComponents.LOAF);
@@ -248,7 +254,8 @@ final class VisualTest {
             check(player.getEffect(MobEffects.FIRE_RESISTANCE).getDuration() == 360, "second strain: " + player.getActiveEffects());
             check(player.hasEffect(ModMobEffects.FROSTPROOF), "main strain");
         }));
-        step(200, "wait for the stove", () -> {});
+        waitFor("wait for the stove", 700, (level, player) -> !level.getEntitiesOfClass(ItemEntity.class,
+                new AABB(STOVE).inflate(4), item -> item.getItem().is(ModItems.SOURDOUGH_LOAF.get())).isEmpty());
         expect("stove baked the loaf", (level, player) -> STOVE_LOAF.equals(find(level, player, ModItems.SOURDOUGH_LOAF.get()).get(ModDataComponents.LOAF)));
 
         step(5, "inventory", () -> server((level, player) -> {
@@ -273,7 +280,7 @@ final class VisualTest {
             // The jars would all turn into blobs when time passes.
             for (int x = -5; x <= 4; x++) level.removeBlock(new BlockPos(x, Y, 4), false);
             blobs(level).forEach(DoughBlob::discard);
-            level.getServer().tickRateManager().setTickRate(40);
+            level.getServer().tickRateManager().setTickRate(60);
         }));
 
         look(0.5, Y + 0.2, 9.2, 0, 25);
@@ -393,7 +400,7 @@ final class VisualTest {
         passTime("neglect it for too long", Config.escapeTicks());
         expect("no room, no escape", (level, player) -> blobs(level).isEmpty() && level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.SOUR);
         step(5, "open the lid", () -> server((level, player) -> walls.forEach(wall -> level.removeBlock(wall, false))));
-        step(25, "wait for it", () -> {});
+        waitFor("wait for it", 25);
         expect("it climbed out", (level, player) -> level.getBlockState(JAR).getValue(StarterJarBlock.MOOD) == Mood.EMPTY
                 && blob(level).culture().name().equals("Bubbles") && !blob(level).isCalm() && blob(level).size() == 2);
 
@@ -403,7 +410,7 @@ final class VisualTest {
             wheat.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(wheat);
         }));
-        step(160, "let it hop there", () -> {});
+        waitFor("let it hop there", 400, (level, player) -> blob(level).size() == 3);
         expect("it ate from the floor", (level, player) -> {
             LOGGER.info("[visualtest] blob is at {} with size {}", blob(level).position(), blob(level).size());
             return blob(level).size() == 3 && level.getEntitiesOfClass(ItemEntity.class, new AABB(BlockPos.containing(7.5, Y, 7.5)).inflate(5),
@@ -440,6 +447,25 @@ final class VisualTest {
             victim.hurt(level.damageSources().playerAttack(player), 100);
         }));
         expect("burnt blobs are bread", (level, player) -> !find(level, player, Items.BREAD).isEmpty());
+        step(5, "drown one in lava", () -> server((level, player) -> {
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(JAR).inflate(16)).forEach(ItemEntity::discard);
+            level.getGameRules().getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
+            level.setBlockAndUpdate(LAVA, Blocks.LAVA.defaultBlockState());
+            DoughBlob victim = spawnBlob(level, LAVA.getX() + 0.5, LAVA.getZ() + 0.5, Strain.EMBER, 3, 0);
+            victim.setNoAi(true);
+            victim.teleportTo(victim.getX(), LAVA.getY() + 0.2, victim.getZ());
+            victim.setCustomName(Component.literal("Cinder"));
+        }));
+        waitFor("watch it sink", 200);
+        expect("a scoop survives the lava", (level, player) -> {
+            List<ItemEntity> left = level.getEntitiesOfClass(ItemEntity.class, new AABB(LAVA).inflate(4));
+            level.removeBlock(LAVA, false);
+            level.getGameRules().getRule(GameRules.RULE_DOMOBLOOT).set(true, level.getServer());
+            check(blobs(level).isEmpty(), "the blob is still alive");
+            check(left.size() == 1, "expected only a scoop but found " + left);
+            Culture saved = left.getFirst().getItem().get(ModDataComponents.CULTURE);
+            return saved.name().equals("Cinder") && saved.genes().main() == Strain.EMBER;
+        });
     }
 
     private static ItemStack frosty() {
@@ -556,7 +582,20 @@ final class VisualTest {
     }
 
     private static void step(int waitTicks, String name, Runnable action) {
-        STEPS.add(new Step(waitTicks, name, action));
+        STEPS.add(new Step(waitTicks, () -> true, name, action));
+    }
+
+    /** Waits for something to happen, but not longer than the given time. The server runs faster than the client here. */
+    private static void waitFor(String name, int serverTicks, ServerCheck event) {
+        STEPS.add(new Step(2, () -> {
+            boolean[] done = {false};
+            server((level, player) -> done[0] = level.getGameTime() - waitingSince >= serverTicks || event.test(level, player));
+            return done[0];
+        }, name, () -> {}));
+    }
+
+    private static void waitFor(String name, int serverTicks) {
+        waitFor(name, serverTicks, (level, player) -> false);
     }
 
     private static void server(ServerAction action) {
@@ -581,7 +620,7 @@ final class VisualTest {
 
     private static void passTime(String name, long ticks) {
         step(5, name, () -> server((level, player) -> level.setDayTime(level.getDayTime() + ticks)));
-        step(25, "settle", () -> {});
+        waitFor("settle", 25);
     }
 
     private static void expect(String name, ServerCheck condition) {
