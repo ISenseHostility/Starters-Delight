@@ -1,0 +1,29 @@
+plugins {
+    id 'multiloader-loader'
+}
+
+// Minecraft 26 and newer is not obfuscated, older versions have to be remapped
+def obfuscated = minecraft_version.startsWith('1.')
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    if (obfuscated) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    }
+    compileOnly 'org.jetbrains:annotations:26.0.2'
+}
+
+loom {
+    runs {
+        client {
+            client()
+            runDir("runs/${mc}")
+        }
+    }
+}

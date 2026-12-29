@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: section header</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+<style>
+  #art { width: 1600px; height: 160px; }
+  .title { position: absolute; left: 200px; top: 26px; }
+  .wordmark { font-size: 100px; --o: 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back"></span>
+      <span class="front"><i class="cream"></i></span>
+    </div>
+  </div>
+</div>
+<script>
+  const { C, S, DOUGH, px, vGradient, glow, dither, draw, compose, frame, still, show, wave, loop, hop, motes, bricks, rng, param } = PX;
+  const W = 200, H = 20, FRAMES = 24, FLOOR = 15;
+  const title = param('title', 'Section');
+  document.querySelector('.back').textContent = title;
+  document.querySelector('.front i').textContent = title;
+
+  // The icon on the left: every one of them moves a little.
+  const bob = (f) => Math.round(0.5 + 0.7 * wave(f, FRAMES));
+  const put = (c, spr, dx = 0, dy = 0) => draw(c, spr, 3 + Math.floor((18 - spr.w) / 2) + dx, 1 + Math.floor((18 - spr.h) / 2) + dy);
+  const ICONS = {
+    jar: (c, f) => S.jar(c, 6, 18, { w: 12, h: 12, fill: 0.75, lift: wave(f, FRAMES, 2) > 0.5 ? 1 : 0, bubbles: [[0.1, loop(f, FRAMES)], [0.7, loop(f, FRAMES, 1, 0.5)]] }),
+    star: (c, f) => {
+      put(c, S.star());
+      const shine = wave(f, FRAMES);
+      if (shine > 0.3) [[-5, -5], [5, 4]].forEach(([x, y]) => { px(c, 12 + x, 9 + y, C.white); if (shine > 0.75) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => px(c, 12 + x + a, 9 + y + b, C.wheatLight)); });
+    },
+    loaf: (c, f) => { S.loaf(c, 12, 18, { size: 1 }); S.steam(c, 12, 7, loop(f, FRAMES), C.creamDim, 5); },
+    blob: (c, f) => { const j = hop(loop(f, FRAMES), 3); S.blob(c, 12, 18 - j.lift, { w: 14 + j.w, h: 10 + j.h, mood: f > 18 && f < 21 ? 'blink' : 'calm' }); },
+    escape: (c, f) => {
+      // Up and down in its jar, looking for a way out
+      const up = Math.max(0, Math.round(3 * wave(f, FRAMES)));
+      S.blob(c, 12, 15 - up, { w: 11, h: 9, mood: 'wild', dough: DOUGH.bog });
+      S.jar(c, 6, 18, { w: 13, h: 6, fill: 3, dough: DOUGH.bog, lid: false });
+    },
+    scroll: (c, f) => { put(c, S.scroll()); draw(c, S.wheat(), 13, 6 - bob(f)); },
+    arrow: (c, f) => { const t = S.tray(), a = S.arrow(); draw(c, t, 6, 14); draw(c, a, 7, 2 + bob(f)); },
+    gear: (c, f) => put(c, S.gear(15, loop(f, FRAMES) * Math.PI / 4)),
+    puzzle: (c, f) => put(c, S.puzzle(), 0, bob(f) - 1),
+    question: (c, f) => put(c, S.question(), 0, bob(f) - 1),
+    hammer: (c, f) => put(c, S.hammer(), 0, wave(f, FRAMES, 2) > 0.6 ? 1 : 0),
+    bubble: (c, f) => put(c, S.bubble(Math.min(3, Math.floor(loop(f, FRAMES) * 4)))),
+  };
+  const icon = ICONS[param('icon', 'star')];
+
+  document.fonts.ready.then(() => {
+    const end = Math.ceil((200 + document.querySelector('.title').offsetWidth) / 8) + 8;
+    const fade = (x, y) => dither(x, y, Math.min(1, (x - end) / 36), false, true);
+    const rand = rng(title.length * 13 + 7);
+    let inside;
+    const back = still(W, H, (c) => {
+      vGradient(c, 0, 0, W, H, [C.b4, C.b3, C.b2]);
+      inside = frame(c, W, H, 3, C.ink, null);
+      // A kitchen counter fades in from the right
+      const inner = (x, y) => inside(x, y) && x > end && x < W - 2 && y > 1 && y < H - 2 && fade(x, y);
+      bricks(c, end, 2, W - end, FLOOR - 2, (x, y) => 0.25 + 0.55 * Math.max(0, 1 - Math.hypot(x - 180, (y - 4) * 2) / 36), inner);
+      PX.counter(c, end, FLOOR, W - end, H - FLOOR, inner);
+      for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.b6); px(c, x, H - 2, C.b1); }
+      glow(c, 12, 10, 11, [C.b4, C.b5], (x, y) => inside(x, y) && y > 1 && y < H - 2);
+
+      // What stands on it differs from header to header
+      const things = [
+        (x) => { S.loaf(c, x, FLOOR, { size: 1, cut: ['wheat', 'cross', 'ring', 'heart'][Math.floor(rand() * 4)] }); return 9; },
+        (x) => { S.bowl(c, x, FLOOR, DOUGH[['meadow', 'frost', 'bog', 'ember'][Math.floor(rand() * 4)]]); return 9; },
+        (x) => { S.jar(c, x - 5, FLOOR, { w: 10, h: 9, fill: 0.65, dough: DOUGH[['meadow', 'frost', 'bog', 'ember'][Math.floor(rand() * 4)]] }); return 9; },
+      ];
+      let last = -1;
+      for (let x = 164; x > end + 34;) {
+        let pick = Math.floor(rand() * things.length);
+        if (pick === last) pick = (pick + 1) % things.length;
+        last = pick;
+        things[pick](x);
+        x -= 18 + Math.floor(rand() * 5);
+      }
+    });
+
+    show(W, H, 8, (c, f) => {
+      back(c);
+      const phase = (title.length * 0.37) % 1, dough = DOUGH[['meadow', 'frost', 'bog', 'ember'][title.length % 4]];
+      const j = hop(loop(f, FRAMES, 1, phase), 2);
+      S.blob(c, 185, FLOOR - j.lift, { w: 12 + j.w, h: 8 + j.h, dough, mood: loop(f, FRAMES, 1, phase) < 0.1 ? 'blink' : 'calm' });
+      motes(c, end + 20, 5, W - end - 24, 10, 7, f, FRAMES, title.length, (x, y) => y > 1 && y < FLOOR && x < W - 3);
+      icon(c, f);
+      frame(c, W, H, 3, C.ink, null);
+    }, FRAMES);
+  });
+</script>
+</body>
+</html>

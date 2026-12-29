@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "startersdelight:risen",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "startersdelight:item/raw_sourdough_loaf_risen",
+      "tints": [
+        {
+          "type": "startersdelight:starter",
+          "part": "raw_loaf"
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "startersdelight:item/raw_sourdough_loaf",
+      "tints": [
+        {
+          "type": "startersdelight:starter",
+          "part": "raw_loaf"
+        }
+      ]
+    }
+  }
+}

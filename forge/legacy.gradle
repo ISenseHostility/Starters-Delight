@@ -1,0 +1,14 @@
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    runs {
+        client {
+            client()
+            gameDirectory = file("runs/${mc}")
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}

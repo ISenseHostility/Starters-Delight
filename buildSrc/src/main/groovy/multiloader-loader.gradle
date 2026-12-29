@@ -1,0 +1,96 @@
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
+
+plugins {
+    id 'multiloader-common'
+}
+
+// Loader projects compile the shared sources into their own jar, so every jar is a complete mod.
+configurations {
+    commonJava { canBeResolved = true; canBeConsumed = false }
+    commonResources { canBeResolved = true; canBeConsumed = false }
+}
+
+dependencies {
+    commonJava project(path: ':common', configuration: 'commonJava')
+    commonResources project(path: ':common', configuration: 'commonResources')
+}
+
+tasks.named('compileJava', JavaCompile) {
+    dependsOn(configurations.commonJava)
+    source(configurations.commonJava)
+}
+
+processResources {
+    dependsOn(configurations.commonResources)
+    from(configurations.commonResources)
+}
+
+tasks.named('sourcesJar', Jar) {
+    dependsOn(configurations.commonJava, configurations.commonResources)
+    from(configurations.commonJava)
+    from(configurations.commonResources)
+}
+
+// ./gradlew :fabric:runClient -Pplaytest plays through the whole mod by itself, see common/src/playtest. Everything for
+// that is only part of the build with this property, never of a released jar.
+if (project.hasProperty('playtest')) {
+    base.archivesName = "playtest-only-${project.name}-${minecraft_label}"
+    def playtest = project(':common').file('src/playtest')
+    sourceSets.main.java.srcDirs(["${playtest}/main/java", "${playtest}/mc${mc}/java"])
+    sourceSets.create('agent') { java.srcDirs = ["${playtest}/agent/java"] }
+    def agentJar = tasks.register('agentJar', Jar) {
+        archiveBaseName = 'playtest-agent'
+        from(sourceSets.agent.output)
+        manifest.attributes('Premain-Class': 'dev.startersdelight.playtest.agent.PlaytestAgent')
+    }
+    tasks.withType(JavaExec).configureEach {
+        if (name == 'runClient') {
+            dependsOn(agentJar)
+            jvmArgumentProviders.add({ ["-javaagent:${agentJar.get().archiveFile.get().asFile}"] } as CommandLineArgumentProvider)
+        }
+    }
+}
+
+// ./gradlew :fabric:runClient -Pwith_farmersdelight plays with Farmer's Delight, if it exists for this version and loader
+def farmersDelight = project.findProperty("farmersdelight_${project.name}")
+if (project.hasProperty('with_farmersdelight')) {
+    afterEvaluate {
+        if (!farmersDelight) throw new GradleException("There is no Farmer's Delight for ${project.name} on Minecraft ${minecraft_label}")
+        // Older versions have to remap it first. Fabric and Forge have different names for that.
+        def configuration = ['modLocalRuntime', 'modRuntimeOnly', 'runtimeOnly'].find { configurations.findByName(it) }
+        dependencies.add(configuration, "maven.modrinth:${farmersDelight}")
+    }
+}
+
+// ./gradlew :fabric:curseforge uploads the jar of one loader and one Minecraft version. The workflow "Publish to
+// CurseForge" runs this for all of them.
+tasks.register('curseforge', TaskPublishCurseForge) {
+    description = "Uploads the ${project.name} jar for Minecraft ${minecraft_label} to CurseForge."
+    group = 'publishing'
+    dependsOn('build')
+
+    apiToken = System.getenv('CURSEFORGE_TOKEN') ?: ''
+    // -Pcurseforge_dry_run only prints what would be sent
+    debugMode = project.hasProperty('curseforge_dry_run')
+    def projectId = project.findProperty('curseforge_project_id')
+    doFirst {
+        if (!projectId) throw new GradleException('Set curseforge_project_id in gradle.properties first. The number is on the project page, under "About Project".')
+    }
+
+    def loaderName = [fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge'][project.name]
+    def file = upload(projectId ?: 0, layout.buildDirectory.file("libs/${base.archivesName.get()}-${mod_version}.jar").get().asFile)
+    file.displayName = "${mod_name} ${mod_version} for ${loaderName} ${minecraft_label}"
+    file.releaseType = project.findProperty('curseforge_release_type') ?: 'release'
+    file.changelogType = 'markdown'
+    // The part of the changelog about this version
+    def changelog = rootProject.file('CHANGELOG.md').text.split(/(?m)^## /).find { it.startsWith("${mod_version}\n") }
+    file.changelog = changelog ? changelog.substring(mod_version.length()).trim() : ''
+    file.addModLoader(loaderName)
+    // NeoForge for 1.20.1 still runs Forge mods
+    if (project.name == 'forge' && minecraft_version == '1.20.1') file.addModLoader('NeoForge')
+    curseforge_versions.tokenize(',').each { file.addGameVersion(it) }
+    file.addJavaVersion("Java ${java_version}")
+    file.addEnvironment('Client', 'Server')
+    if (project.name == 'fabric') file.addRequirement('fabric-api')
+    if (farmersDelight) file.addOptional(farmersDelight.tokenize(':')[0])
+}

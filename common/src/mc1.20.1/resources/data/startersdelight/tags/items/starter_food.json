@@ -1,0 +1,17 @@
+{
+  "values": [
+    "startersdelight:flour",
+    {
+      "id": "#c:flours",
+      "required": false
+    },
+    {
+      "id": "#c:flour",
+      "required": false
+    },
+    {
+      "id": "#forge:flour",
+      "required": false
+    }
+  ]
+}

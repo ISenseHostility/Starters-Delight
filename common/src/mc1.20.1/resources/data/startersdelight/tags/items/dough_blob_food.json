@@ -1,0 +1,27 @@
+{
+  "values": [
+    "#startersdelight:starter_food",
+    "minecraft:wheat",
+    "minecraft:bread",
+    {
+      "id": "farmersdelight:wheat_dough",
+      "required": false
+    },
+    {
+      "id": "#c:foods/dough",
+      "required": false
+    },
+    {
+      "id": "#c:foods/doughs",
+      "required": false
+    },
+    {
+      "id": "#c:dough",
+      "required": false
+    },
+    {
+      "id": "#forge:dough",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+plugins {
+    id 'multiloader-loader'
+}
+
+dependencies {
+    compileOnly 'org.jetbrains:annotations:26.0.2'
+}
+
+// Two toolchains: the current ForgeGradle no longer covers 1.20.1, and ModDevGradle only covers Forge up to there
+apply from: minecraft_version == '1.20.1' ? 'legacy.gradle' : 'modern.gradle'

@@ -1,0 +1,35 @@
+// Only some versions of Minecraft need one
+def accessTransformer = file("src/mc${mc}/resources/META-INF/accesstransformer.cfg")
+if (accessTransformer.exists()) apply plugin: 'net.minecraftforge.accesstransformers'
+apply plugin: 'net.minecraftforge.gradle'
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    if (accessTransformer.exists()) accessTransformers.from(accessTransformer)
+    runs {
+        register('client') {
+            workingDir.convention layout.projectDirectory.dir("runs/${mc}")
+        }
+    }
+}
+
+repositories {
+    maven minecraft.mavenizer
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    if (!minecraft_version.startsWith('1.')) {
+        // Checks the event listeners at compile time (EventBus 7)
+        annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.0'
+    }
+}
+
+// Dev runs need classes and resources in the same folder
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
+}

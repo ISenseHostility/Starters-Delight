@@ -1,0 +1,72 @@
+name: Report a bug
+description: Something in Starter's Delight doesn't work the way it should, or the game crashes.
+labels: [ bug ]
+body:
+  - type: dropdown
+    id: minecraftVersion
+    attributes:
+      label: Minecraft version
+      options:
+        - 26.4.1 (LTS)
+        - 26.4 (LTS)
+        - 26.1.2 (LTS)
+        - 26.1.1 (LTS)
+        - 26.1 (LTS)
+        - 1.21.1 (LTS)
+        - 1.20.1 (LTS)
+        - Another version
+    validations:
+      required: true
+  - type: dropdown
+    id: modLoader
+    attributes:
+      label: Mod loader
+      options:
+        - Fabric
+        - Forge
+        - NeoForge
+    validations:
+      required: true
+  - type: input
+    id: modVersion
+    attributes:
+      label: Starter's Delight version
+      description: The last part of the name of the mod's jar file.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: farmersDelight
+    attributes:
+      label: Is Farmer's Delight installed?
+      options:
+        - 'No'
+        - 'Yes'
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens, and what should happen instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      description: Say whether it's in singleplayer or on a server. If you changed the config, add those settings too.
+      placeholder: |
+        1. Put down a Starter Jar
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: otherMods
+    attributes:
+      label: Other mods
+      description: Other food or cooking mods, or the name of the modpack.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report
+      description: If the game crashed, attach the file from the crash-reports folder, or logs/latest.log.

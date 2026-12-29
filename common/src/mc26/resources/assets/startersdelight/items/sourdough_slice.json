@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "startersdelight:item/sourdough_slice",
+    "tints": [
+      {
+        "type": "startersdelight:starter",
+        "part": "loaf"
+      }
+    ]
+  }
+}

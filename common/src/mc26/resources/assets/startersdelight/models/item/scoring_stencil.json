@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "startersdelight:item/scoring_stencil"
+  }
+}

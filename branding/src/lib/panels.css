@@ -1,0 +1,9 @@
+/* Diagrams: a row of framed panels with a name and one line of text below each. */
+#art { width: 1600px; }
+.panels { position: absolute; left: 0; bottom: 0; width: 1600px; display: flex; }
+.panel { flex: 1; text-align: center; }
+.panel b {
+  display: block; font: 56px/1 'Jersey 10', sans-serif; color: var(--cream);
+  text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 0 8px 0 var(--ink);
+}
+.panel span { display: block; font: 700 18px/26px 'Silkscreen', monospace; color: var(--crust-light); margin-top: 8px; text-shadow: 0 3px 0 var(--ink); }

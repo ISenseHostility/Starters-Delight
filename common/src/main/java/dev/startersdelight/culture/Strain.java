@@ -1,0 +1,64 @@
+package dev.startersdelight.culture;
+
+import com.mojang.serialization.Codec;
+import dev.startersdelight.registry.ModTags;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.biome.Biome;
+
+/** A kind of wild yeast. Where it is caught decides which one you get. */
+public enum Strain implements StringRepresentable {
+    MEADOW("meadow", 0xF4D58A, 1.0F, ChatFormatting.GOLD),
+    FROST("frost", 0xDCEBF5, 1.0F, ChatFormatting.AQUA),
+    BOG("bog", 0xB9C47E, 1.0F, ChatFormatting.DARK_GREEN),
+    EMBER("ember", 0xE8925A, 10.0F, ChatFormatting.RED);
+
+    public static final Codec<Strain> CODEC = StringRepresentable.fromEnum(Strain::values);
+
+    /** Below this base temperature vanilla biomes are covered in snow or ice. */
+    private static final float SNOWY_TEMPERATURE = 0.15F;
+
+    private final String name;
+    private final int color;
+    private final float riseSpeed;
+    private final ChatFormatting textColor;
+
+    Strain(String name, int color, float riseSpeed, ChatFormatting textColor) {
+        this.name = name;
+        this.color = color;
+        this.riseSpeed = riseSpeed;
+        this.textColor = textColor;
+    }
+
+    public static Strain forBiome(Holder<Biome> biome) {
+        if (biome.is(BiomeTags.IS_NETHER)) return EMBER;
+        if (biome.is(ModTags.BOG_BIOMES)) return BOG;
+        if (biome.value().getBaseTemperature() < SNOWY_TEMPERATURE) return FROST;
+        return MEADOW;
+    }
+
+    /** RGB without alpha. For drawing, use {@link Genes#color()}. */
+    public int color() {
+        return color;
+    }
+
+    public float riseSpeed() {
+        return riseSpeed;
+    }
+
+    public Component displayName() {
+        return Component.translatable("strain.startersdelight." + name).withStyle(textColor);
+    }
+
+    public Component traitDescription() {
+        return Component.translatable("strain.startersdelight." + name + ".trait").withStyle(ChatFormatting.GRAY);
+    }
+
+    @Override
+    public String getSerializedName() {
+        return name;
+    }
+}

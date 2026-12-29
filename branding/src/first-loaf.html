@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: your first loaf</title>
+<link rel="stylesheet" href="lib/base.css">
+<link rel="stylesheet" href="lib/panels.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+<script src="lib/panels.js"></script>
+</head>
+<body>
+<div id="art"><div class="panels"></div></div>
+<script>
+  const { C, S, DOUGH, px, rect, draw, loop, wave, kitchen, dither, motes } = PX;
+  const FRAMES = 40, FLOOR = 34, back = kitchen(FLOOR);
+  const ease = (t) => Math.max(0, Math.min(1, t));
+  PX.panels({
+    height: 54, floor: FLOOR, frames: FRAMES, arrows: true, panels: [
+      { name: 'Scoop', text: 'Bowl + dough', back, paint(c, x, f) {
+        S.bowl(c, x, FLOOR, DOUGH.meadow);
+        // Dough drops into the bowl
+        const t = loop(f, FRAMES, 2), y = Math.round(4 + t * t * 18);
+        if (t < 0.92) { rect(c, x - 4, y - 1, 8, 6, C.ink); rect(c, x - 3, y, 6, 4, C.meadow); rect(c, x - 3, y, 6, 1, C.meadowLight); rect(c, x - 3, y + 3, 6, 1, C.meadowDark); }
+      } },
+      { name: 'Rise', text: 'Overnight', back, paint(c, x, f) {
+        const t = loop(f, FRAMES);
+        S.loaf(c, x, FLOOR, { size: 2, bake: 0, cut: 'none', rise: ease(t * 1.3) });
+        // The moon passes by
+        const mx = Math.round(x - 17 + t * 34), my = Math.round(12 - 7 * Math.sin(t * Math.PI));
+        if (Math.abs(mx - x) < 16) { const moon = ['.##.', '##..', '##..', '.##.']; moon.forEach((r, j) => [...r].forEach((p, i) => p === '#' && px(c, mx + i - 2, my + j - 2, C.flour))); }
+      } },
+      { name: 'Carve', text: 'Your pattern', back, paint(c, x, f) {
+        const cells = Math.round(ease(loop(f, FRAMES) * 1.35) * 64);
+        S.loaf(c, x, FLOOR, { size: 2, bake: 0, cut: 'wheat', cells });
+        const row = Math.min(7, Math.floor(cells / 8)), column = cells % 8;
+        if (cells < 64) draw(c, S.knife(), x - 8 + column * 2, FLOOR - 28 + row);
+      } },
+      { name: 'Bake', text: 'Any furnace', back: (c, x0, x1, inner) => {
+        back(c, x0, x1, inner);
+        // An oven mouth
+        const mid = (x0 + x1) / 2;
+        for (let y = 5; y < FLOOR; y++) for (let x = x0; x < x1; x++) {
+          const d = y > 20 ? Math.abs(x + 0.5 - mid) : Math.hypot(x + 0.5 - mid, (y - 20) * 1.05);
+          if (d < 13) px(c, x, y, dither(x, y, (y - 6) / 34, C.ink, '#7a2a18'));
+          else if (d < 16) px(c, x, y, d < 14 ? '#e0905e' : (x + y) % 5 === 0 ? C.b4 : C.b7);
+          else if (d < 17) px(c, x, y, C.ink);
+        }
+      }, paint(c, x, f) {
+        S.fire(c, x - 12, FLOOR, 24, 24, f, FRAMES, 3);
+        S.loaf(c, x, FLOOR, { size: 1, bake: ease(loop(f, FRAMES) * 1.5), cut: 'wheat' });
+      } },
+      { name: 'Eat', text: 'Slice by slice', back, paint(c, x, f) {
+        // Four bites, then a new loaf
+        const t = loop(f, FRAMES), eaten = Math.min(3, Math.floor(t * 4));
+        c.save(); c.beginPath(); c.rect(x - 12, 0, 24 - eaten * 5, 60); c.clip();
+        S.loaf(c, x, FLOOR, { size: 2, cut: 'wheat' });
+        c.restore();
+        if (eaten) {
+          const edge = x + 12 - eaten * 5;
+          for (let y = FLOOR - 15; y < FLOOR; y++) { px(c, edge - 1, y, C.ink); px(c, edge - 2, y, y > FLOOR - 3 ? C.crustDark : y % 4 === 0 ? C.creamDim : C.flour); px(c, edge - 3, y, y > FLOOR - 3 ? C.crustDark : y % 5 === 2 ? C.creamDim : C.flour); }
+          for (let i = 0; i < 4; i++) { const k = (t * 4) % 1; if (k < 0.5) px(c, edge + 2 + i * 2, Math.round(FLOOR - 6 + k * 10 - (i % 2) * 3), C.crustLight); }
+        }
+        S.steam(c, x - 4, FLOOR - 19, loop(f, FRAMES, 2), C.creamDim, 8);
+      } },
+    ],
+  });
+</script>
+</body>
+</html>

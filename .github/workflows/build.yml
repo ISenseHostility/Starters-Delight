@@ -1,0 +1,56 @@
+name: Build
+# Builds and tests the mod for every Minecraft version. The jars are attached to the run as artifacts.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    name: List versions
+    runs-on: ubuntu-latest
+    outputs:
+      minecraft: ${{ steps.list.outputs.minecraft }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: list
+        run: echo "minecraft=$(basename -s .properties versions/*.properties | jq -Rsc 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Minecraft ${{ matrix.minecraft }}
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ${{ fromJson(needs.versions.outputs.minecraft) }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Look for missing textures, models and translations
+        run: python3 tools/check_resources.py
+      - name: Build and test
+        run: ./gradlew build -Pmc=${{ matrix.minecraft }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: starters-delight-${{ matrix.minecraft }}
+          path: |
+            */build/*/libs/starters-delight-*.jar
+            !*/build/*/libs/*-sources.jar
+            !common/**
+          if-no-files-found: error

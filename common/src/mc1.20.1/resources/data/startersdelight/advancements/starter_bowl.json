@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "startersdelight:starter_bowl"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.starter_bowl.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.starter_bowl.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "startersdelight:starter_bowl"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "startersdelight:starter_jar"
+}

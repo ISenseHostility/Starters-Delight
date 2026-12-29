@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: banner</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+<style>
+  #art { width: 1600px; height: 512px; }
+  .title { position: absolute; left: 520px; top: 56px; }
+  .wordmark { font-size: 144px; --o: 8px; }
+  .tagline {
+    position: absolute; left: 526px; top: 238px;
+    font: 500 34px/1.3 'Pixelify Sans', sans-serif;
+    color: var(--cream);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .tagline b { color: var(--crust-light); font-weight: 500; }
+  .chips { position: absolute; left: 526px; top: 354px; display: flex; gap: 16px; }
+  .chip { font-size: 22px; box-shadow: inset 0 4px 0 #673229, 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back">Starter's Delight</span>
+      <span class="front"><i class="cream">Starter's</i> <i class="crust">Delight</i></span>
+    </div>
+    <div class="tagline">It bubbles. It eats. It has a name.<br><b>Skip a few meals and it walks off!</b></div>
+    <div class="chips"><span class="chip">Fabric</span><span class="chip">Forge</span><span class="chip">NeoForge</span></div>
+  </div>
+</div>
+<script>
+  const { C, S, DOUGH, px, rect, glow, draw, frame, still, show, wave, loop, hop, bricks, counter, motes, dither } = PX;
+  const W = 200, H = 64, FRAMES = 32, FLOOR = 54;
+  const OVEN = { x: 184, y: 40, rx: 14, ry: 15 };
+  let inside;
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const mouth = (x, y) => y < FLOOR && (y >= OVEN.y ? Math.abs(x + 0.5 - OVEN.x) <= OVEN.rx : Math.hypot((x + 0.5 - OVEN.x) / OVEN.rx, (y + 0.5 - OVEN.y) / OVEN.ry) <= 1);
+
+  const back = still(W, H, (c) => {
+    inside = frame(c, W, H, 4, C.ink, null);
+    // The wall is lit by the oven on the right and a warm lamp above the jar.
+    bricks(c, 0, 0, W, FLOOR, (x, y) => Math.max(0.2 + 0.25 * y / H,
+      1.05 - Math.hypot(x - OVEN.x, (y - OVEN.y) * 1.2) / 44, 0.95 - Math.hypot(x - 30, (y - 30) * 1.1) / 38), inner);
+    counter(c, 0, FLOOR, W, H - FLOOR, inner);
+
+    // A shelf with jars and flour high up on the left
+    rect(c, 1, 14, 30, 2, C.w4); rect(c, 1, 16, 30, 1, C.ink); rect(c, 1, 13, 30, 1, C.w5);
+    draw(c, S.flourBag(), 16, 1);
+    S.loaf(c, 9, 13, { size: 1, bake: 0, rise: 0.4, cut: 'none' });
+
+    // The oven: a ring of bright bricks around a dark mouth
+    for (let y = 8; y < FLOOR; y++) for (let x = 160; x < W - 1; x++) {
+      if (!inner(x, y) || mouth(x, y)) continue;
+      const d = y >= OVEN.y ? (Math.abs(x + 0.5 - OVEN.x) - OVEN.rx) : (Math.hypot((x + 0.5 - OVEN.x) / OVEN.rx, (y + 0.5 - OVEN.y) / OVEN.ry) - 1) * OVEN.rx;
+      if (d > 5.2) continue;
+      const a = Math.atan2(y - OVEN.y, x + 0.5 - OVEN.x), joint = y >= OVEN.y ? y % 4 === 0 : Math.abs(((a * 7 / Math.PI) % 1 + 1) % 1 - 0.5) < 0.09;
+      px(c, x, y, d > 4.2 ? C.ink : joint ? C.b4 : d < 1 ? '#e0905e' : d < 2.4 ? C.b7 : C.b6);
+    }
+  });
+
+  show(W, H, 8, (c, f) => {
+    back(c);
+    // Inside the oven: glow, embers, fire at the back and a loaf in front of it
+    const pulse = 0.5 + 0.12 * wave(f, FRAMES, 4) + 0.06 * wave(f, FRAMES, 7, 0.3);
+    for (let y = 20; y < FLOOR; y++) for (let x = 168; x < W - 1; x++) {
+      if (!mouth(x, y) || !inner(x, y)) continue;
+      const k = (y - 24) / 30 + pulse - 0.5;
+      px(c, x, y, k < 0.25 ? dither(x, y, k * 3 + 0.2, C.ink, C.b2) : k < 0.6 ? dither(x, y, (k - 0.25) / 0.35, C.b2, '#7a2a18') : dither(x, y, (k - 0.6) / 0.4, '#7a2a18', '#c4501f'));
+    }
+    S.fire(c, 171, FLOOR, 27, 25, f, FRAMES, 5);
+    S.loaf(c, 184, FLOOR, { size: 1, cut: 'heart', bake: 0.8 + 0.15 * wave(f, FRAMES), rise: 0.5 });
+    for (let x = 164; x < W - 1; x++) if (inner(x, FLOOR)) px(c, x, FLOOR, dither(x, FLOOR, 0.4 + pulse * 0.5, C.w5, C.crustPale));
+
+    // The star of the show: a jar that is about to boil over
+    const puff = Math.max(0, wave(f, FRAMES, 2, 0.1));
+    S.jar(c, 24, FLOOR, { w: 25, h: 29, fill: 0.62 + 0.1 * wave(f, FRAMES, 1, 0.6), slosh: 0.6 * wave(f, FRAMES, 2), lift: Math.round(puff * 1.4),
+      bubbles: [[0.1, 0.1, 2], [0.32, 0.5, 2], [0.5, 0.8, 3], [0.72, 0.25, 2], [0.9, 0.6, 3], [0.6, 0.45, 1], [0.2, 0.9, 1]].map(([u, p, n]) => [u, loop(f, FRAMES, n, p)]) });
+    S.steam(c, 37, 18, loop(f, FRAMES, 1), C.creamDim, 11);
+
+    // One that got away, hopping on the spot, and its first loaf
+    const jump = hop(loop(f, FRAMES, 2), 9), blink = f > 25 && f < 29;
+    rect(c, 6, FLOOR, 13, 1, C.w3);
+    S.blob(c, 12, FLOOR - jump.lift, { w: 15 + jump.w, h: 13 + jump.h, dough: DOUGH.ember, mood: blink ? 'blink' : 'calm', look: 1 });
+    S.loaf(c, 151, FLOOR, { size: 2, cut: 'wheat' });
+    S.steam(c, 151, 36, loop(f, FRAMES, 1, 0.4), C.creamDim, 12);
+
+    // Sparks from the oven, flour in the air
+    motes(c, 160, 16, 36, 24, 9, f, FRAMES, 3, inner, [C.spark, C.flame, C.flameHot]);
+    motes(c, 4, 8, 150, 44, 22, f, FRAMES, 8, (x, y) => inner(x, y) && y < FLOOR && !(x > 62 && x < 142 && y > 5));
+    frame(c, W, H, 4, C.ink, null);
+  }, FRAMES);
+</script>
+</body>
+</html>

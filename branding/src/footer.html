@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: footer</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+<style>
+  #art { width: 1600px; height: 256px; }
+  .center { position: absolute; left: 0; width: 1600px; top: 38px; text-align: center; }
+  .wordmark { font-size: 104px; --o: 6px; }
+  .sub {
+    position: absolute; left: 0; width: 1600px; top: 150px; text-align: center;
+    font: 500 30px/1 'Pixelify Sans', sans-serif; color: var(--cream-dim);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink);
+  }
+  .sub b { color: var(--crust-light); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="center"><div class="wordmark">
+      <span class="back">Stay bubbly</span>
+      <span class="front"><i class="cream">Stay</i> <i class="crust">bubbly</i></span>
+    </div></div>
+    <div class="sub">Psst: have you <b>fed</b> it today?</div>
+  </div>
+</div>
+<script>
+  const { C, S, DOUGH, frame, still, show, wave, loop, hop, bricks, counter, motes } = PX;
+  const W = 200, H = 32, FRAMES = 32, FLOOR = 27;
+  let inside;
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const back = still(W, H, (c) => {
+    inside = frame(c, W, H, 3, C.ink, null);
+    bricks(c, 0, 0, W, FLOOR, (x, y) => Math.max(0.15, 0.85 - Math.min(Math.hypot(x - 28, y - 14), Math.hypot(x - 172, y - 14)) / 42), inner);
+    counter(c, 0, FLOOR, W, H - FLOOR, inner);
+  });
+  show(W, H, 8, (c, f) => {
+    back(c);
+    // A family photo: one of every strain, hopping in a wave
+    [[14, 'ember', 12, 10], [32, 'meadow', 17, 15], [168, 'bog', 17, 15], [187, 'frost', 12, 10]].forEach(([x, strain, w, h], i) => {
+      const t = loop(f, FRAMES, 2, 1 - i * 0.12), j = hop(t, 5);
+      S.blob(c, x, FLOOR - j.lift, { w: w + j.w, h: h + j.h, dough: DOUGH[strain], mood: (f + i * 7) % FRAMES < 3 ? 'blink' : 'calm' });
+    });
+    motes(c, 6, 6, 188, 18, 18, f, FRAMES, 9, (x, y) => inner(x, y) && y < FLOOR && !(x > 62 && x < 138));
+    frame(c, W, H, 3, C.ink, null);
+  }, FRAMES);
+</script>
+</body>
+</html>
