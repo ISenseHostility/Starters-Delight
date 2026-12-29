@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "G G",
+    "GGG"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:string"
+    },
+    "L": {
+      "tag": "startersdelight:jar_lids"
+    },
+    "G": {
+      "tag": "startersdelight:glass_panes"
+    }
+  },
+  "result": {
+    "id": "startersdelight:starter_jar"
+  }
+}

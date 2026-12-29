@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "startersdelight:starter_jar",
+          "modifier": [
+            {
+              "type": "startersdelight:copy_block_data"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

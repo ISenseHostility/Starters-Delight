@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:magma_block",
+    "minecraft:lava",
+    "minecraft:furnace",
+    "minecraft:smoker",
+    "minecraft:blast_furnace",
+    "#minecraft:campfires",
+    "#minecraft:fire",
+    {
+      "id": "#farmersdelight:heat_sources",
+      "required": false
+    }
+  ]
+}

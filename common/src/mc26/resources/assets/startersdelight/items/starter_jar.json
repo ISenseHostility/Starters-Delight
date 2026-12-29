@@ -1,0 +1,124 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "startersdelight:mood",
+    "entries": [
+      {
+        "threshold": 0.1,
+        "model": {
+          "type": "minecraft:model",
+          "model": "startersdelight:item/starter_jar_water",
+          "tints": [
+            {
+              "type": "startersdelight:starter",
+              "part": "jar"
+            },
+            {
+              "type": "startersdelight:starter",
+              "part": "cloth"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 0.2,
+        "model": {
+          "type": "minecraft:model",
+          "model": "startersdelight:item/starter_jar_batter",
+          "tints": [
+            {
+              "type": "startersdelight:starter",
+              "part": "jar"
+            },
+            {
+              "type": "startersdelight:starter",
+              "part": "cloth"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 0.3,
+        "model": {
+          "type": "minecraft:model",
+          "model": "startersdelight:item/starter_jar_happy",
+          "tints": [
+            {
+              "type": "startersdelight:starter",
+              "part": "jar"
+            },
+            {
+              "type": "startersdelight:starter",
+              "part": "cloth"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 0.4,
+        "model": {
+          "type": "minecraft:model",
+          "model": "startersdelight:item/starter_jar_hungry",
+          "tints": [
+            {
+              "type": "startersdelight:starter",
+              "part": "jar"
+            },
+            {
+              "type": "startersdelight:starter",
+              "part": "cloth"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 0.5,
+        "model": {
+          "type": "minecraft:model",
+          "model": "startersdelight:item/starter_jar_sour",
+          "tints": [
+            {
+              "type": "startersdelight:starter",
+              "part": "jar"
+            },
+            {
+              "type": "startersdelight:starter",
+              "part": "cloth"
+            }
+          ]
+        }
+      },
+      {
+        "threshold": 0.6,
+        "model": {
+          "type": "minecraft:model",
+          "model": "startersdelight:item/starter_jar_asleep",
+          "tints": [
+            {
+              "type": "startersdelight:starter",
+              "part": "jar"
+            },
+            {
+              "type": "startersdelight:starter",
+              "part": "cloth"
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "startersdelight:item/starter_jar",
+      "tints": [
+        {
+          "type": "startersdelight:starter",
+          "part": "jar"
+        },
+        {
+          "type": "startersdelight:starter",
+          "part": "cloth"
+        }
+      ]
+    }
+  }
+}

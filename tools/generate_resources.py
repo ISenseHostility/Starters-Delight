@@ -1,31 +1,77 @@
 #!/usr/bin/env python3
-"""Writes the textures, models, recipes, loot tables and tags of Starter's Delight.
+"""Writes the textures, models, recipes, loot tables and tags of Starter's Delight for every Minecraft version.
 
 Run from the project folder: python3 tools/generate_resources.py   (needs Pillow)
 Textures are placeholder pixel art. To replace one, delete its line here and put your own PNG in its place.
+
+A file that is the same for every version ends up in common/src/main/resources, all others in the overlay folders
+that versions/*.properties list. That sorting is automatic, see write_everything().
 """
+import io
 import json
 import random
 from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent / "src/main/resources"
-ASSETS = ROOT / "assets/startersdelight"
-DATA = ROOT / "data/startersdelight"
+COMMON = Path(__file__).resolve().parent.parent / "common/src"
 MOD = "startersdelight"
 MOODS = ["water", "batter", "happy", "hungry", "sour", "asleep"]  # order of JarContents.Mood after EMPTY
 
+TARGETS = ["1.20.1", "1.21.1", "26.1", "26.4"]
+OVERLAYS = {  # biggest first, keep in sync with versions/*.properties
+    "main": {"1.20.1", "1.21.1", "26.1", "26.4"},
+    "from_1.21": {"1.21.1", "26.1", "26.4"},
+    "before_26": {"1.20.1", "1.21.1"},
+    "mc26": {"26.1", "26.4"},
+    **{f"mc{target}": {target} for target in TARGETS},
+}
+files = {target: {} for target in TARGETS}  # target -> path inside of resources/ -> bytes
 
-def write_json(path, value):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+def write(path, content, targets=TARGETS):
+    for target in targets:
+        assert path not in files[target], f"{path} is written twice for {target}"
+        files[target][path] = content
 
 
-def save(image, name):
-    path = ASSETS / "textures" / f"{name}.png"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(path)
+def write_json(path, value, targets=TARGETS):
+    write(path, (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8"), targets)
+
+
+def asset(path, value, targets=TARGETS):
+    write_json(f"assets/{MOD}/{path}.json", value, targets)
+
+
+def save(image, name, targets=TARGETS):
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", optimize=True)
+    write(f"assets/{MOD}/textures/{name}.png", buffer.getvalue(), targets)
+
+
+def write_everything():
+    """Puts every file into the biggest overlay whose versions all have exactly the same content."""
+    layout = {}
+    for path in sorted({path for target in TARGETS for path in files[target]}):
+        missing = {target for target in TARGETS if path in files[target]}
+        for overlay, versions in OVERLAYS.items():
+            if versions <= missing and len({files[version][path] for version in versions}) == 1:
+                layout[COMMON / overlay / "resources" / path] = files[min(versions)][path]
+                missing -= versions
+        assert not missing
+    for overlay in OVERLAYS:  # drop what is no longer generated
+        for kind in (f"assets/{MOD}", "data"):
+            for old in (COMMON / overlay / "resources" / kind).rglob("*"):
+                if old.is_file() and old not in layout:
+                    old.unlink()
+    for path, content in layout.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    for overlay in OVERLAYS:
+        for folder in sorted((COMMON / overlay / "resources").rglob("*"), reverse=True):
+            if folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
+    print("Wrote", len(layout), "files for", ", ".join(TARGETS))
 
 
 # ---------------------------------------------------------------- textures
@@ -100,7 +146,7 @@ def textures():
         moved = [(x, (y - frame * 4) % 15, big) for x, y, big in spots]
         frames.paste(bubbles(noise(7, dough), moved, light, dark), (0, frame * 16))
     save(frames, "block/jar_happy")
-    write_json(ASSETS / "textures/block/jar_happy.png.mcmeta", {"animation": {"frametime": 12, "interpolate": True}})
+    write_json(f"assets/{MOD}/textures/block/jar_happy.png.mcmeta", {"animation": {"frametime": 12, "interpolate": True}})
     save(bubbles(noise(8, [(222, 212, 188), (214, 202, 176), (230, 221, 200)]), [(4, 5, False), (11, 10, False)], light, dark), "block/jar_hungry")
     sour = noise(9, [(150, 142, 120), (140, 132, 110), (160, 152, 130)])
     for x in range(16):
@@ -279,6 +325,26 @@ def textures():
         "......w.w.w.......",
         "........w.........",
     ], {"w": (191, 227, 242), "o": (214, 128, 52), "y": (250, 196, 92), "r": (255, 236, 170)}), "mob_effect/frostproof")
+    save(draw([
+        "..................",
+        "..................",
+        "......y....y......",
+        ".....y....y.......",
+        "......y....y......",
+        ".....y....y.......",
+        "..................",
+        ".....oooooooo.....",
+        "...oohhhchhccoo...",
+        "..ohhcchhcchccco..",
+        ".ohhcccccccccccdo.",
+        ".ohcccccccccccddo.",
+        ".occcccccccccdddo.",
+        ".oddccccccccddddo.",
+        "..odddddddddddoo..",
+        "...oooooooooooo...",
+        "..................",
+        "..................",
+    ], {"y": (250, 224, 150), "o": (120, 72, 36), "h": (252, 224, 166), "c": (222, 160, 96), "d": (176, 114, 66)}), "mob_effect/hearty")
 
 
 # ---------------------------------------------------------------- models
@@ -302,6 +368,7 @@ def box(start, end, faces, tint=False, tint_index=0):
     return {"from": start, "to": end, "faces": result}
 
 
+OLD, NEW = ["1.20.1", "1.21.1"], ["26.1", "26.4"]
 SIDES = ["north", "south", "west", "east"]
 
 
@@ -347,7 +414,7 @@ def jar_models():
     ]
     textures = {"particle": f"{MOD}:block/jar_glass", "glass": f"{MOD}:block/jar_glass", "cloth": f"{MOD}:block/jar_cloth"}
     shell = {"parent": "minecraft:block/block", "render_type": "minecraft:translucent", "textures": textures, "elements": [glass, *cloth]}
-    write_json(ASSETS / "models/block/starter_jar.json", shell)
+    asset("models/block/starter_jar", shell)
 
     def contents(mood, height):
         return box([4.5, 0.5, 4.5], [11.5, height, 11.5], around("contents", up="contents"), tint=mood not in ("water", "batter"))
@@ -358,24 +425,48 @@ def jar_models():
             # A happy starter doubles in size, a sour one collapses.
             height = {"happy": 2 + fill * 1.8, "sour": 1 + fill * 0.9}.get(mood, 1.5 + fill * 1.4)
             name = f"starter_jar_{mood}_{fill}"
-            write_json(ASSETS / f"models/block/jar/{name}.json", {
+            asset(f"models/block/jar/{name}", {
                 "textures": {"particle": f"{MOD}:block/jar_{mood}", "contents": f"{MOD}:block/jar_{mood}"},
                 "elements": [contents(mood, round(height, 1))],
             })
             parts.append({"when": {"mood": mood, "fill": str(fill)}, "apply": {"model": f"{MOD}:block/jar/{name}"}})
-    write_json(ASSETS / "blockstates/starter_jar.json", {"multipart": parts})
+    asset("blockstates/starter_jar", {"multipart": parts})
 
     # Item: the same jar, bigger in the inventory slot, filled according to its mood.
     display = {"gui": {"rotation": [30, 225, 0], "translation": [0, 1.5, 0], "scale": [0.95, 0.95, 0.95]}}
-    overrides = []
+    variants = []
     for index, mood in enumerate(MOODS, start=1):
         name = f"starter_jar_{mood}"
-        write_json(ASSETS / f"models/item/{name}.json", {
+        asset(f"models/item/{name}", {
             **shell, "display": display, "elements": [glass, *cloth, contents(mood, 6.5)],
             "textures": {**textures, "contents": f"{MOD}:block/jar_{mood}"},
         })
-        overrides.append({"predicate": {f"{MOD}:mood": index / 10}, "model": f"{MOD}:item/{name}"})
-    write_json(ASSETS / "models/item/starter_jar.json", {"parent": f"{MOD}:block/starter_jar", "display": display, "overrides": overrides})
+        variants.append((index / 10, name))
+    item_model("starter_jar", {"parent": f"{MOD}:block/starter_jar", "display": display}, "mood", variants, tints=["jar", "cloth"],
+               property_type={"type": "minecraft:range_dispatch", "property": f"{MOD}:mood"})
+
+
+def item_model(name, model, predicate=None, variants=(), tints=(), property_type=None):
+    """The model of an item, and how it picks a variant: overrides before Minecraft 26, an item definition since then."""
+    overrides = {"overrides": [{"predicate": {f"{MOD}:{predicate}": value}, "model": f"{MOD}:item/{variant}"} for value, variant in variants]}
+    asset(f"models/item/{name}", {**model, **(overrides if variants else {})}, OLD)
+    asset(f"models/item/{name}", model, NEW)
+
+    def definition(model_name):
+        # Constant white for layers that keep their own color
+        colors = [{"type": f"{MOD}:starter", "part": tint} if tint else {"type": "minecraft:constant", "value": -1} for tint in tints]
+        return {"type": "minecraft:model", "model": f"{MOD}:item/{model_name}", **({"tints": colors} if colors else {})}
+
+    chosen = definition(name)
+    if property_type and property_type["type"] == "minecraft:range_dispatch":
+        chosen = {**property_type, "entries": [{"threshold": value, "model": definition(variant)} for value, variant in variants], "fallback": chosen}
+    elif property_type:
+        chosen = {**property_type, "on_true": definition(variants[0][1]), "on_false": chosen}
+    asset(f"items/{name}", {"model": chosen}, NEW)
+
+
+def has(data):
+    return {"type": "minecraft:condition", "property": "minecraft:has_component", "component": f"{MOD}:{data}"}
 
 
 def loaf_models():
@@ -390,12 +481,12 @@ def loaf_models():
         [([2, 0, 2], [14, 6, 14]), ([3, 6, 3], [13, 8, 13])],
     ]
     for rise, boxes in enumerate(raw_boxes):
-        write_json(ASSETS / f"models/block/raw_sourdough_loaf_{rise}.json", {
+        asset(f"models/block/raw_sourdough_loaf_{rise}", {
             "parent": "minecraft:block/block",
             "textures": {"particle": f"{MOD}:block/raw_loaf_top", "top": f"{MOD}:block/raw_loaf_top", "side": f"{MOD}:block/raw_loaf_side"},
             "elements": [box(a, b, around("side", up="top", down="top"), tint=True) for a, b in boxes],
         })
-    write_json(ASSETS / "blockstates/raw_sourdough_loaf.json", {"variants": {
+    asset("blockstates/raw_sourdough_loaf", {"variants": {
         f"facing={facing},rise={rise}": state(f"raw_sourdough_loaf_{rise}", facing) for facing in rotation for rise in range(3)}})
 
     for eaten in range(4):
@@ -404,7 +495,7 @@ def loaf_models():
         upper = around("side", up="top")
         if eaten:
             lower["west"] = upper["west"] = "crumb"
-        write_json(ASSETS / f"models/block/sourdough_loaf_{eaten}.json", {
+        asset(f"models/block/sourdough_loaf_{eaten}", {
             "parent": "minecraft:block/block",
             "textures": {"particle": f"{MOD}:block/loaf_top", **{k: f"{MOD}:block/loaf_{k}" for k in ("top", "side", "bottom", "crumb")}},
             "elements": [
@@ -412,139 +503,200 @@ def loaf_models():
                 box([max(3, edge), 6, 3], [13, 8, 13], upper, tint={"top", "side", "bottom"}),
             ],
         })
-    write_json(ASSETS / "blockstates/sourdough_loaf.json", {"variants": {
+    asset("blockstates/sourdough_loaf", {"variants": {
         f"eaten={eaten},facing={facing}": state(f"sourdough_loaf_{eaten}", facing) for facing in rotation for eaten in range(4)}})
 
     display = {"gui": {"rotation": [30, 225, 0], "translation": [0, 2.5, 0], "scale": [0.8, 0.8, 0.8]}}
-    write_json(ASSETS / "models/item/raw_sourdough_loaf.json", {
-        "parent": f"{MOD}:block/raw_sourdough_loaf_0", "display": display,
-        "overrides": [{"predicate": {f"{MOD}:risen": 1}, "model": f"{MOD}:item/raw_sourdough_loaf_risen"}]})
-    write_json(ASSETS / "models/item/raw_sourdough_loaf_risen.json", {"parent": f"{MOD}:block/raw_sourdough_loaf_2", "display": display})
-    write_json(ASSETS / "models/item/sourdough_loaf.json", {"parent": f"{MOD}:block/sourdough_loaf_0", "display": display})
+    asset("models/item/raw_sourdough_loaf_risen", {"parent": f"{MOD}:block/raw_sourdough_loaf_2", "display": display})
+    item_model("raw_sourdough_loaf", {"parent": f"{MOD}:block/raw_sourdough_loaf_0", "display": display}, "risen",
+               [(1, "raw_sourdough_loaf_risen")], tints=["raw_loaf"], property_type=has("risen"))
+    item_model("sourdough_loaf", {"parent": f"{MOD}:block/sourdough_loaf_0", "display": display}, tints=["loaf"])
 
 
-def item_models():
-    def flat(name, *layers, **extra):
-        write_json(ASSETS / f"models/item/{name}.json", {
-            "parent": "minecraft:item/generated",
-            "textures": {f"layer{i}": f"{MOD}:item/{layer}" for i, layer in enumerate(layers)}, **extra})
+def flat_items():
+    def flat(*layers):
+        return {"parent": "minecraft:item/generated", "textures": {f"layer{i}": f"{MOD}:item/{layer}" for i, layer in enumerate(layers)}}
 
-    flat("flour", "flour")
-    flat("starter_bowl", "starter_bowl", "starter_bowl_contents")
-    flat("sourdough_slice", "sourdough_slice", "sourdough_slice_crumb")
-    flat("scoring_stencil_filled", "scoring_stencil_filled")
-    write_json(ASSETS / "models/item/dough_blob_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
-    flat("scoring_stencil", "scoring_stencil",
-         overrides=[{"predicate": {f"{MOD}:filled": 1}, "model": f"{MOD}:item/scoring_stencil_filled"}])
+    item_model("flour", flat("flour"))
+    item_model("starter_bowl", flat("starter_bowl", "starter_bowl_contents"), tints=[None, "bowl"])
+    item_model("sourdough_slice", flat("sourdough_slice", "sourdough_slice_crumb"), tints=["loaf"])
+    asset("models/item/scoring_stencil_filled", flat("scoring_stencil_filled"))
+    item_model("scoring_stencil", flat("scoring_stencil"), "filled", [(1, "scoring_stencil_filled")], property_type=has("stencil"))
+    # Spawn eggs have a picture of their own since Minecraft 1.21.5
+    asset("models/item/dough_blob_spawn_egg", {"parent": "minecraft:item/template_spawn_egg"}, OLD)
+    asset("models/item/dough_blob_spawn_egg", flat("dough_blob_spawn_egg"), NEW)
+    asset("items/dough_blob_spawn_egg", {"model": {"type": "minecraft:model", "model": f"{MOD}:item/dough_blob_spawn_egg"}}, NEW)
+    save(draw([
+        "................",
+        "......oooo......",
+        ".....occcco.....",
+        "....occccsso....",
+        "...occhccccso...",
+        "...ohhhhhhhho...",
+        "..ohhhhhhhhhso..",
+        "..ohhehhhhehso..",
+        "..ohhehhhhehso..",
+        "..ohhhhmmhhhso..",
+        "..ohphhhhhhpso..",
+        "..ohhhhhhhhsso..",
+        "...ohhhhhhsso...",
+        "....osssssso....",
+        ".....oooooo.....",
+        "................",
+    ], {"o": (150, 120, 78), "c": (236, 232, 224), "h": (250, 243, 228), "s": (224, 208, 176), "e": (74, 54, 44), "m": (120, 84, 64), "p": (246, 184, 164)}),
+        "item/dough_blob_spawn_egg", NEW)
 
 
 # ---------------------------------------------------------------- data
 
-def recipes():
-    def recipe(name, value):
-        write_json(DATA / f"recipe/{name}.json", value)
+def data(target, folder, name, value, namespace=MOD):
+    """Data folders lost their plural in Minecraft 1.21."""
+    if target == "1.20.1":
+        folder = {"recipe": "recipes", "loot_table": "loot_tables", "advancement": "advancements",
+                  "tags/item": "tags/items", "tags/block": "tags/blocks"}.get(folder, folder)
+    write_json(f"data/{namespace}/{folder}/{name}.json", value, [target])
 
-    recipe("flour", {"type": "minecraft:crafting_shapeless", "category": "misc",
-                     "ingredients": [{"tag": "c:crops/wheat"}], "result": {"id": f"{MOD}:flour"}})
-    recipe("starter_jar", {
-        "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SPS", "G G", "GGG"],
-        "key": {"S": {"item": "minecraft:string"}, "P": {"item": "farmersdelight:canvas"}, "G": {"tag": "c:glass_panes"}},
-        "result": {"id": f"{MOD}:starter_jar"}})
-    recipe("scoring_stencil", {"type": "minecraft:crafting_shapeless", "category": "misc",
-                               "ingredients": [{"item": "minecraft:paper"}, {"item": "minecraft:honeycomb"}],
-                               "result": {"id": f"{MOD}:scoring_stencil"}})
+
+def recipes(target):
+    before_components, before_26 = target == "1.20.1", target in OLD
+
+    def ingredient(name):
+        if not before_26:
+            return name
+        return {"tag": name[1:]} if name.startswith("#") else {"item": name}
+
+    def result(name, count=1):
+        amount = {"count": count} if count > 1 else {}
+        return {"item": name, **amount} if before_components else {"id": name, **amount}
+
+    def shapeless(name, output, *ingredients, count=1, **extra):
+        data(target, "recipe", name, {"type": "minecraft:crafting_shapeless", "category": "misc", **extra,
+                                      "ingredients": [ingredient(i) for i in ingredients], "result": result(output, count)})
+
+    shapeless("flour", f"{MOD}:flour", f"#{MOD}:wheat")
+    data(target, "recipe", "starter_jar", {
+        "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SLS", "G G", "GGG"],
+        "key": {"S": ingredient("minecraft:string"), "L": ingredient(f"#{MOD}:jar_lids"), "G": ingredient(f"#{MOD}:glass_panes")},
+        "result": result(f"{MOD}:starter_jar")})
+    shapeless("scoring_stencil", f"{MOD}:scoring_stencil", "minecraft:paper", "minecraft:honeycomb")
     for count in range(1, 5):
-        recipe(f"raw_sourdough_loaf_{count}", {
-            "type": f"{MOD}:levain", "category": "misc", "group": "raw_sourdough_loaf",
-            "ingredients": [{"item": f"{MOD}:starter_bowl"}] + [{"tag": "c:foods/dough/wheat"}] * count,
-            "result": {"id": f"{MOD}:raw_sourdough_loaf", "count": count}})
+        shapeless(f"raw_sourdough_loaf_{count}", f"{MOD}:raw_sourdough_loaf", f"{MOD}:starter_bowl", *[f"#{MOD}:loaf_dough"] * count,
+                  count=count, type=f"{MOD}:levain", group="raw_sourdough_loaf")
     for method, time in {"smelting": 200, "smoking": 100, "campfire": 600}.items():
-        recipe(f"sourdough_loaf_{method}", {
-            "type": f"{MOD}:loaf_{method}", "category": "food", "ingredient": {"item": f"{MOD}:raw_sourdough_loaf"},
-            "result": {"id": f"{MOD}:sourdough_loaf"}, "experience": 0.35, "cookingtime": time})
+        data(target, "recipe", f"sourdough_loaf_{method}", {
+            "type": f"{MOD}:loaf_{method}", "category": "food", "ingredient": ingredient(f"{MOD}:raw_sourdough_loaf"),
+            "result": f"{MOD}:sourdough_loaf" if before_components else result(f"{MOD}:sourdough_loaf"), "experience": 0.35, "cookingtime": time})
 
 
-def recipe_unlocks():
+def holding(target, item):
+    """Fulfilled once the player has this item or an item with this tag."""
+    if target != "1.20.1":
+        wanted = {"items": item}
+    else:
+        wanted = {"tag": item[1:]} if item.startswith("#") else {"items": [item]}
+    return {"trigger": "minecraft:inventory_changed", "conditions": {"items": [wanted]}}
+
+
+def recipe_unlocks(target):
     """Shows recipes in the recipe book once the player holds the item that makes them interesting."""
     def unlock(name, item, *names):
-        write_json(DATA / f"advancement/recipes/{name}.json", {
-            "parent": "minecraft:recipes/root",
-            "criteria": {"has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": item}]}}},
+        data(target, "advancement", f"recipes/{name}", {
+            "parent": "minecraft:recipes/root", "criteria": {"has_item": holding(target, item)},
             "rewards": {"recipes": [f"{MOD}:{recipe}" for recipe in names]}})
 
-    unlock("flour", "#c:crops/wheat", "flour")
+    unlock("flour", f"#{MOD}:wheat", "flour")
     unlock("starter_jar", f"{MOD}:flour", "starter_jar")
     unlock("raw_sourdough_loaf", f"{MOD}:starter_bowl", *[f"raw_sourdough_loaf_{count}" for count in range(1, 5)])
     unlock("sourdough_loaf", f"{MOD}:raw_sourdough_loaf", "scoring_stencil", *[f"sourdough_loaf_{m}" for m in ("smelting", "smoking", "campfire")])
 
 
-def loot():
-    def copy(*components):
-        return {"function": "minecraft:copy_components", "source": "block_entity", "include": list(components)}
+def loot(target):
+    newest = target == "26.4"  # Loot tables were renovated in Minecraft 26.2
 
-    def table(block, *entries, survives=True):
-        pool = {"rolls": 1, "entries": list(entries)}
-        if survives:
-            pool["conditions"] = [{"condition": "minecraft:survives_explosion"}]
-        write_json(DATA / f"loot_table/blocks/{block}.json", {"type": "minecraft:block", "pools": [pool]})
+    def function(name, condition=None, **values):
+        return {"type" if newest else "function": name, **values, **when(condition)}
 
-    def when(block, **properties):
-        return [{"condition": "minecraft:block_state_property", "block": f"{MOD}:{block}", "properties": properties}]
+    def when(condition):
+        if not condition:
+            return {}
+        return {"condition": condition} if newest else {"conditions": [condition]}
 
-    table("starter_jar", {"type": "minecraft:item", "name": f"{MOD}:starter_jar",
-                          "functions": [copy(f"{MOD}:jar", "minecraft:custom_name")]})
-    table("raw_sourdough_loaf", {
-        "type": "minecraft:item", "name": f"{MOD}:raw_sourdough_loaf", "functions": [
-            copy(f"{MOD}:loaf"),
-            {"function": "minecraft:set_components", "components": {f"{MOD}:risen": {}}, "conditions": when("raw_sourdough_loaf", rise="2")},
-        ]})
-    slices = [{"type": "minecraft:item", "name": f"{MOD}:sourdough_slice", "conditions": when("sourdough_loaf", eaten=str(eaten)),
-               "functions": [{"function": "minecraft:set_count", "count": 4 - eaten}, copy(f"{MOD}:loaf"), {
-                   # Slices never carry a pattern, so the ones cut with a knife stack with these.
-                   "function": f"{MOD}:forget_pattern"}]} for eaten in range(1, 4)]
-    table("sourdough_loaf", {"type": "minecraft:alternatives", "children": [
-        {"type": "minecraft:item", "name": f"{MOD}:sourdough_loaf", "conditions": when("sourdough_loaf", eaten="0"),
-         "functions": [copy(f"{MOD}:loaf")]}, *slices]}, survives=False)
+    def state(block, **properties):
+        if newest:
+            return {"type": "minecraft:match_block", "blocks": f"{MOD}:{block}", "state": properties}
+        return {"condition": "minecraft:block_state_property", "block": f"{MOD}:{block}", "properties": properties}
 
-    write_json(DATA / "loot_table/entities/dough_blob.json", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [{
-        "type": "minecraft:item", "name": "farmersdelight:wheat_dough", "functions": [
-            {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 3}},
-            {"function": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}},
-            # A blob that burns to death is bread.
-            {"function": "minecraft:furnace_smelt", "conditions": [
-                {"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_on_fire": True}}}]},
-        ]}]}]})
+    def item(name, *functions, condition=None):
+        return {"type": "minecraft:item", "name": name, **when(condition), **({"modifier" if newest else "functions": list(functions)} if functions else {})}
+
+    def block(name, *entries, survives=True):
+        condition = {"type" if newest else "condition": "minecraft:survives_explosion"} if survives else None
+        data(target, "loot_table", f"blocks/{name}", {"type": "minecraft:block", "pools": [{"rolls": 1, **when(condition), "entries": list(entries)}]})
+
+    copy = function(f"{MOD}:copy_block_data")
+    block("starter_jar", item(f"{MOD}:starter_jar", copy))
+    block("raw_sourdough_loaf", item(f"{MOD}:raw_sourdough_loaf", copy))
+    slices = [item(f"{MOD}:sourdough_slice", function("minecraft:set_count", count=4 - eaten), copy, condition=state("sourdough_loaf", eaten=str(eaten)))
+              for eaten in range(1, 4)]
+    block("sourdough_loaf", {"type": "minecraft:alternatives", "children": [
+        item(f"{MOD}:sourdough_loaf", copy, condition=state("sourdough_loaf", eaten="0")), *slices]}, survives=False)
+
+    # A blob that burns to death is bread.
+    amount = function("minecraft:set_count", count={"type": "minecraft:uniform", "min": 1, "max": 3})
+    bonus = {"count": {"type": "minecraft:uniform", "min": 0, "max": 1}} if target != "1.20.1" else {"count": {"min": 0, "max": 1}}
+    looting = function("minecraft:looting_enchant", **bonus) if target == "1.20.1" else function("minecraft:enchanted_count_increase", enchantment="minecraft:looting", **bonus)
+    burning = {"type" if newest else "condition": "minecraft:entity_properties", "entity": "this",
+               "predicate": {"minecraft:flags" if newest else "flags": {"is_on_fire": True}}}
+    data(target, "loot_table", "entities/dough_blob", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [
+        {"type": "minecraft:alternatives", "children": [item("minecraft:bread", amount, looting, condition=burning), item(f"{MOD}:flour", amount, looting)]}]}]})
 
 
-def tags():
-    def tag(namespace, path, *values):
-        write_json(ROOT / f"data/{namespace}/tags/{path}.json", {"values": list(values)})
+def tags(target):
+    def tag(folder, name, *values, namespace=MOD, maybe=()):
+        """maybe: tags and items of other mods and loaders, skipped if they do not exist."""
+        data(target, f"tags/{folder}", name, {"values": [*values, *({"id": value, "required": False} for value in maybe)]}, namespace)
 
-    tag("c", "item/flours", "#c:flours/wheat")
-    tag("c", "item/flours/wheat", f"{MOD}:flour")
-    # Only whole loaves count as bread in other recipes. Slices would make four breads out of one loaf.
-    tag("c", "item/foods/bread", f"{MOD}:sourdough_loaf")
-    tag("c", "item/foods/edible_when_placed", f"{MOD}:sourdough_loaf")
-    tag(MOD, "item/starter_food", "#c:flours")
+    tag("item", "wheat", "minecraft:wheat", maybe=["#c:crops/wheat", "#forge:crops/wheat"])
+    tag("item", "glass_panes", "minecraft:glass_pane", maybe=["#c:glass_panes", "#forge:glass_panes"])
+    tag("item", "jar_lids", "#minecraft:wool_carpets", maybe=["farmersdelight:canvas"])
+    tag("item", "loaf_dough", f"{MOD}:flour", maybe=["farmersdelight:wheat_dough", "#c:foods/dough/wheat", "#c:foods/doughs/wheat", "#forge:dough/wheat"])
+    tag("item", "carving_tools", "minecraft:shears", maybe=["#farmersdelight:tools/knives", "#c:tools/knives", "#c:tools/knife", "#forge:tools/knives"])
+    tag("item", "starter_food", f"{MOD}:flour", maybe=["#c:flours", "#c:flour", "#forge:flour"])
     # No sourdough in here: it does not eat its own family.
-    tag(MOD, "item/dough_blob_food", f"#{MOD}:starter_food", "#c:foods/dough", "minecraft:wheat", "minecraft:bread")
-    tag("farmersdelight", "block/mineable/knife", f"{MOD}:raw_sourdough_loaf", f"{MOD}:sourdough_loaf")
+    tag("item", "dough_blob_food", f"#{MOD}:starter_food", "minecraft:wheat", "minecraft:bread",
+        maybe=["farmersdelight:wheat_dough", "#c:foods/dough", "#c:foods/doughs", "#c:dough", "#forge:dough"])
+    tag("block", "heat_sources", "minecraft:magma_block", "minecraft:lava", "minecraft:furnace", "minecraft:smoker", "minecraft:blast_furnace",
+        "#minecraft:campfires", "#minecraft:fire", maybe=["#farmersdelight:heat_sources"])
+    tag("worldgen/biome", "bog_biomes", "minecraft:swamp", "minecraft:mangrove_swamp", maybe=["#c:is_swamp", "#c:swamp", "#forge:is_swamp"])
+    tag("block", "mineable/knife", f"{MOD}:raw_sourdough_loaf", f"{MOD}:sourdough_loaf", namespace="farmersdelight")
+
+    # What other mods may find our items under. Only whole loaves count as bread: slices would make four breads out of one loaf.
+    if target == "1.20.1":
+        for namespace, names in {"forge": {"flour": f"#forge:flour/wheat", "flour/wheat": f"{MOD}:flour", "bread": "#forge:bread/wheat", "bread/wheat": f"{MOD}:sourdough_loaf"},
+                                 "c": {"flour": f"{MOD}:flour", "bread": f"{MOD}:sourdough_loaf"}}.items():
+            for name, value in names.items():
+                tag("item", name, value, namespace=namespace)
+    else:
+        tag("item", "flours", "#c:flours/wheat", namespace="c")
+        tag("item", "flours/wheat", f"{MOD}:flour", namespace="c")
+        tag("item", "foods/bread", f"{MOD}:sourdough_loaf", namespace="c")
+        tag("item", "foods/edible_when_placed", f"{MOD}:sourdough_loaf", namespace="c")
 
 
-def advancements():
+def advancements(target):
     def advancement(name, icon, parent=None, custom_trigger=None, **display):
-        done = {"trigger": f"{MOD}:{custom_trigger}"} if custom_trigger else {
-            "trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": icon}]}}
+        done = {"trigger": f"{MOD}:{custom_trigger}"} if custom_trigger else holding(target, icon)
         value = {
-            "display": {"icon": {"id": icon}, "title": {"translate": f"advancements.{MOD}.{name}.title"},
+            "display": {"icon": {"item" if target == "1.20.1" else "id": icon}, "title": {"translate": f"advancements.{MOD}.{name}.title"},
                         "description": {"translate": f"advancements.{MOD}.{name}.description"}, **display},
             "criteria": {"done": done},
         }
         if parent:
             value["parent"] = f"{MOD}:{parent}"
-        write_json(DATA / f"advancement/{name}.json", value)
+        data(target, "advancement", name, value)
 
-    advancement("root", f"{MOD}:flour", background="farmersdelight:textures/block/rich_soil.png", show_toast=False, announce_to_chat=False)
+    background = f"{MOD}:textures/block/loaf_bottom.png" if target in OLD else f"{MOD}:block/loaf_bottom"
+    advancement("root", f"{MOD}:flour", background=background, show_toast=False, announce_to_chat=False)
     advancement("starter_jar", f"{MOD}:starter_jar", "root")
     advancement("starter_bowl", f"{MOD}:starter_bowl", "starter_jar")
     advancement("sourdough_loaf", f"{MOD}:sourdough_loaf", "starter_bowl")
@@ -568,6 +720,8 @@ LANG = {
     "block.startersdelight.sourdough_loaf": "Sourdough Loaf",
     "effect.startersdelight.frostproof": "Frostproof",
     "effect.startersdelight.frostproof.description": "Powder snow cannot freeze you.",
+    "effect.startersdelight.hearty": "Hearty",
+    "effect.startersdelight.hearty.description": "Slowly refills your saturation.",
     "strain.startersdelight.meadow": "Meadow",
     "strain.startersdelight.meadow.trait": "Fills you up for longer",
     "strain.startersdelight.frost": "Frost",
@@ -604,7 +758,7 @@ LANG = {
     "tooltip.startersdelight.mutation": "%s: %s",
     "tooltip.startersdelight.second_trait": "%s (half as strong)",
     "tooltip.startersdelight.scooped_by": "Scooped by %s",
-    "tooltip.startersdelight.bowl_hint": "Craft with dough, start a new jar, or stir into another starter",
+    "tooltip.startersdelight.bowl_hint": "Craft with flour or dough, start a new jar, or stir into another starter",
     "tooltip.startersdelight.made_with": "Made with %s",
     "tooltip.startersdelight.loaf_strain": "%s %s sourdough",
     "tooltip.startersdelight.risen": "Risen and ready to bake",
@@ -637,7 +791,7 @@ LANG = {
     "message.startersdelight.status.asleep": "%s is asleep on ice (day %s, %s)",
     "message.startersdelight.still_rising": "It has to finish rising first",
     "message.startersdelight.rising": "Rising... %s%%",
-    "message.startersdelight.ready_to_score": "Risen! Carve it with a knife, or pick it up and bake it.",
+    "message.startersdelight.ready_to_score": "Risen! Carve it with a knife or shears, or pick it up and bake it.",
     "message.startersdelight.ready_to_bake": "Risen and carved. Pick it up and bake it.",
     "message.startersdelight.already_scored": "This loaf is already carved",
     "message.startersdelight.stencil_blank": "The stencil is blank. Use it on a carved loaf first.",
@@ -649,16 +803,6 @@ LANG = {
     "screen.startersdelight.preset": "Next preset",
     "screen.startersdelight.clear": "Clear",
     "screen.startersdelight.carve": "Carve",
-    "startersdelight.configuration.title": "Starter's Delight",
-    "startersdelight.configuration.section.startersdelight.server.toml": "World settings",
-    "startersdelight.configuration.section.startersdelight.server.toml.title": "Starter's Delight: world settings",
-    "startersdelight.configuration.catchDays": "Days to catch yeast",
-    "startersdelight.configuration.hungryAfterDays": "Days until hungry",
-    "startersdelight.configuration.sourAfterDays": "Days until sour",
-    "startersdelight.configuration.riseDays": "Days for a loaf to rise",
-    "startersdelight.configuration.mutationChance": "Mutation chance when merging",
-    "startersdelight.configuration.doughBlobs": "Neglected starters escape",
-    "startersdelight.configuration.escapeAfterDays": "Days until a starter escapes",
     "advancements.startersdelight.merged_starters.title": "Family Reunion",
     "advancements.startersdelight.merged_starters.description": "Stir a scoop of one starter into another",
     "advancements.startersdelight.starter_mutated.title": "Happy Accident",
@@ -682,11 +826,12 @@ if __name__ == "__main__":
     blob_textures()
     jar_models()
     loaf_models()
-    item_models()
-    recipes()
-    loot()
-    tags()
-    advancements()
-    recipe_unlocks()
-    write_json(ASSETS / "lang/en_us.json", LANG)
-    print("Wrote", sum(1 for p in ROOT.rglob("*") if p.is_file()), "files")
+    flat_items()
+    for version in TARGETS:
+        recipes(version)
+        recipe_unlocks(version)
+        loot(version)
+        tags(version)
+        advancements(version)
+    asset("lang/en_us", LANG)
+    write_everything()

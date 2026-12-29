@@ -1,0 +1,40 @@
+plugins {
+    id 'multiloader-common'
+}
+
+// Plain Minecraft without any loader, so the shared code cannot use loader classes by accident
+if (minecraft_version == '1.20.1') {
+    apply plugin: 'net.neoforged.moddev.legacyforge'
+    legacyForge {
+        mcpVersion = minecraft_version
+        addModdingDependenciesTo(sourceSets.test)
+    }
+} else {
+    apply plugin: 'net.neoforged.moddev'
+    neoForge {
+        neoFormVersion = neo_form_version
+        accessTransformers.from(file('accesstransformer.cfg'))
+        addModdingDependenciesTo(sourceSets.test)
+    }
+}
+
+configurations {
+    commonJava { canBeResolved = false; canBeConsumed = true }
+    commonResources { canBeResolved = false; canBeConsumed = true }
+}
+
+artifacts {
+    sourceSets.main.java.srcDirs.findAll { it.exists() }.each { commonJava it }
+    sourceSets.main.resources.srcDirs.findAll { it.exists() }.each { commonResources it }
+}
+
+dependencies {
+    compileOnly 'org.jetbrains:annotations:26.0.2'
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "item": "startersdelight:flour"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.root.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.root.description"
+    },
+    "background": "startersdelight:textures/block/loaf_bottom.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "startersdelight:flour"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

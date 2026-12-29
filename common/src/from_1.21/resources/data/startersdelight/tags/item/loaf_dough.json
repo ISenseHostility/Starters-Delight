@@ -1,0 +1,21 @@
+{
+  "values": [
+    "startersdelight:flour",
+    {
+      "id": "farmersdelight:wheat_dough",
+      "required": false
+    },
+    {
+      "id": "#c:foods/dough/wheat",
+      "required": false
+    },
+    {
+      "id": "#c:foods/doughs/wheat",
+      "required": false
+    },
+    {
+      "id": "#forge:dough/wheat",
+      "required": false
+    }
+  ]
+}

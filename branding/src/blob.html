@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: a Dough Blob on the run</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+</head>
+<body>
+<div id="art" style="width: 1600px; height: 384px"></div>
+<script>
+  const { C, S, DOUGH, px, rect, dither, frame, still, show, wave, loop, hop, bricks, rng, mask, draw } = PX;
+  const W = 200, H = 48, FRAMES = 64, FLOOR = 41;
+  let inside;
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const back = still(W, H, (c) => {
+    inside = frame(c, W, H, 4, C.ink, null);
+    // Night sky, stars, a moon and hills
+    const sky = ['#0d1226', '#141d3a', '#1f2f55', '#34497a'], rand = rng(4);
+    for (let y = 0; y < FLOOR; y++) for (let x = 0; x < W; x++) if (inner(x, y)) { const k = y / FLOOR * 2.99, i = Math.floor(k); px(c, x, y, dither(x, y, k - i, sky[i], sky[i + 1])); }
+    for (let i = 0; i < 46; i++) { const x = Math.floor(rand() * W), y = Math.floor(rand() * 24); if (inner(x, y)) px(c, x, y, rand() < 0.3 ? C.white : '#8fa3cf'); }
+    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) < 6.2) px(c, 164 + x, 11 + y, Math.hypot(x + 2, y + 1) < 1.6 || Math.hypot(x - 2, y - 3) < 1.2 ? '#cfc79f' : x > 3 ? '#e2dcb8' : '#f8f4d6');
+    for (let x = 0; x < W; x++) {
+      const far = FLOOR - 11 - Math.round(3 * Math.sin(x / 19 + 1) + 2 * Math.sin(x / 8)), near = FLOOR - 5 - Math.round(2 * Math.sin(x / 13 + 3) + Math.sin(x / 5));
+      for (let y = far; y < H; y++) if (inner(x, y)) px(c, x, y, y < near ? (y === far ? '#2c4257' : '#22344a') : y < FLOOR ? (y === near ? '#2f5243' : '#213c37') : y === FLOOR ? '#4c7d45' : y === FLOOR + 1 ? '#355c38' : (x * 7 + y * 5) % 9 === 0 ? '#3d2a20' : '#2c1d18');
+    }
+    // The bakery on the left, light still on
+    bricks(c, 1, 8, 34, FLOOR - 8, (x, y) => 0.75, inner);
+    for (let i = 0; i < 5; i++) for (let x = 0; x < 40 - i * 3; x++) if (inner(x, 8 - i)) px(c, x, 8 - i, i === 0 ? C.w1 : (x + i * 3) % 6 === 0 ? C.w1 : C.w3);
+    rect(c, 35, 9, 1, FLOOR - 9, C.ink);
+    rect(c, 10, 15, 18, 15, C.ink); rect(c, 11, 16, 16, 13, C.flameHot);
+    for (let y = 16; y < 29; y++) for (let x = 11; x < 27; x++) px(c, x, y, dither(x, y, (y - 16) / 13, C.flameCore, C.flameHot));
+    rect(c, 8, 30, 24, 2, C.w5); rect(c, 8, 32, 24, 1, C.ink);
+  });
+  const grass = still(W, H, (c) => { const rand = rng(9); for (let i = 0; i < 70; i++) { const x = 38 + Math.floor(rand() * 160), h = 1 + Math.floor(rand() * 2); rect(c, x, FLOOR - h, 1, h, rand() < 0.5 ? '#5f9850' : '#4c7d45'); } });
+  const between = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+
+  show(W, H, 8, (c, f) => {
+    back(c);
+    const t = loop(f, FRAMES);
+    [[60, 6], [92, 14], [118, 5], [139, 17], [186, 20], [75, 20]].forEach(([x, y], i) => { if (wave(f, FRAMES, 2, i * 0.17) > 0.6) { px(c, x, y, C.white); px(c, x - 1, y, '#8fa3cf'); px(c, x + 1, y, '#8fa3cf'); px(c, x, y - 1, '#8fa3cf'); px(c, x, y + 1, '#8fa3cf'); } });
+    // Its jar on the window sill, seconds before
+    S.jar(c, 13, 30, { w: 12, h: 11, lid: false, fill: 0 });
+    grass(c);
+    // Somebody dropped a loaf
+    const eat = between(t, 0.6, 0.78), LOAF = 135;
+    if (eat < 1) {
+      c.save(); c.beginPath(); c.rect(LOAF - 9 + Math.round(eat * 4) * 4, 0, 30, 60); c.clip();
+      S.loaf(c, LOAF, FLOOR + 1, { size: 1, cut: 'heart' });
+      c.restore();
+    }
+    const blob = { dough: DOUGH.meadow, look: 1 };
+    if (t < 0.1) {                                   // in the window
+      S.blob(c, 19, 29 - (wave(f, FRAMES, 16) > 0 ? 1 : 0), { ...blob, w: 11, h: 10, mood: 'wild' });
+      S.jar(c, 13, 30, { w: 12, h: 11, lid: false, wallsOnly: true });
+    } else if (t < 0.18) {                           // the big jump
+      const k = between(t, 0.1, 0.18);
+      S.blob(c, 19 + Math.round(k * 25), Math.round(29 - 11 * 4 * k * (1 - k) + 12 * k * k), { ...blob, w: 12, h: 13, mood: 'wild' });
+    } else if (t < 0.6) {                            // over the grass
+      const k = between(t, 0.18, 0.6) * 5, j = hop(k % 1, 9), step = Math.floor(k) + Math.max(0, Math.min(1, ((k % 1) - 0.16) / 0.7));
+      S.blob(c, 44 + Math.round(step * 15), FLOOR + 1 - j.lift, { ...blob, w: 15 + j.w, h: 13 + j.h, mood: 'wild' });
+    } else if (t < 0.8) {                            // a midnight snack
+      const chew = wave(f, FRAMES, 16) > 0 ? 1 : 0;
+      S.blob(c, 119 + Math.round(eat * 8), FLOOR + 1, { ...blob, w: 15 + chew, h: 13 - chew, mood: eat < 0.9 ? 'blink' : 'calm' });
+      for (let i = 0; i < 5; i++) { const k = loop(f, FRAMES, 8, i / 5); if (eat < 0.95) px(c, 129 + Math.round(eat * 8) + Math.round(k * 6) + i, Math.round(FLOOR - 7 + k * 8 - 12 * k * (1 - k)), i % 2 ? C.crustLight : C.flour); }
+    } else {                                         // and off it goes
+      const k = between(t, 0.8, 1) * 3, j = hop(k % 1, 11), step = Math.floor(k) + Math.max(0, Math.min(1, ((k % 1) - 0.16) / 0.7));
+      S.blob(c, 127 + Math.round(step * 30), FLOOR + 1 - j.lift, { ...blob, w: 16 + j.w, h: 14 + j.h, mood: 'calm' });
+    }
+    if (t > 0.7 && t < 0.86) draw(c, mask(['##.##', '#####', '#####', '.###.', '..#..'], { fill: C.berry, light: C.berryLight, dark: C.berryDark, outline: C.ink }), 128, Math.round(20 - between(t, 0.7, 0.86) * 9));
+    frame(c, W, H, 4, C.ink, null);
+  }, FRAMES);
+</script>
+</body>
+</html>

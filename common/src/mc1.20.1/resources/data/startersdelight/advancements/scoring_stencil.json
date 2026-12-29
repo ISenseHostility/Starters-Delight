@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "startersdelight:scoring_stencil"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.scoring_stencil.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.scoring_stencil.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "startersdelight:scoring_stencil"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "startersdelight:sourdough_loaf"
+}

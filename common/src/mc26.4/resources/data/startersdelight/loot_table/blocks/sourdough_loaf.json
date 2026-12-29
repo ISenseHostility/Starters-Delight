@@ -1,0 +1,91 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "startersdelight:sourdough_loaf",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "startersdelight:sourdough_loaf",
+                "state": {
+                  "eaten": "0"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "startersdelight:copy_block_data"
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "startersdelight:sourdough_slice",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "startersdelight:sourdough_loaf",
+                "state": {
+                  "eaten": "1"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 3
+                },
+                {
+                  "type": "startersdelight:copy_block_data"
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "startersdelight:sourdough_slice",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "startersdelight:sourdough_loaf",
+                "state": {
+                  "eaten": "2"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 2
+                },
+                {
+                  "type": "startersdelight:copy_block_data"
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "startersdelight:sourdough_slice",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "startersdelight:sourdough_loaf",
+                "state": {
+                  "eaten": "3"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 1
+                },
+                {
+                  "type": "startersdelight:copy_block_data"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

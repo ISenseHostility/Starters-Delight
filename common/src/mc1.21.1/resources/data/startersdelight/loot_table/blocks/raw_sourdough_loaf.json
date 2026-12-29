@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "startersdelight:raw_sourdough_loaf",
+          "functions": [
+            {
+              "function": "startersdelight:copy_block_data"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

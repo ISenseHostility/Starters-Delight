@@ -1,0 +1,76 @@
+plugins {
+    id 'java-library'
+}
+
+group = mod_group
+version = mod_version
+
+base {
+    // For example starters-delight-fabric-1.21.1-0.3.0.jar
+    archivesName = "starters-delight-${project.name}-${minecraft_label}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    withSourcesJar()
+}
+
+// Version specific code lives in overlay folders next to src/main, each with java/ and resources/. Which ones are used
+// is listed in versions/<target>.properties. The same class may exist in several overlays, but never twice in one build.
+sourceSets.main {
+    overlays.tokenize(',').each { overlay ->
+        java.srcDir("src/${overlay}/java")
+        resources.srcDir("src/${overlay}/resources")
+    }
+}
+
+repositories {
+    mavenCentral {
+        // Never found there, so asking only costs time and runs into rate limits
+        content { ['net.neoforged', 'net.minecraftforge', 'net.fabricmc', 'com.mojang'].each { excludeGroupAndSubgroups(it) } }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'Sponge'; url = uri('https://repo.spongepowered.org/repository/maven-public') } }
+        filter { includeGroupAndSubgroups('org.spongepowered') }
+    }
+    exclusiveContent {
+        // Farmer's Delight, only to try the mod together with it
+        forRepository { maven { name = 'Modrinth'; url = uri('https://api.modrinth.com/maven') } }
+        filter { includeGroup('maven.modrinth') }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+jar {
+    from(rootProject.file('LICENSE')) { rename { "${it}_${mod_id}" } }
+    manifest.attributes([
+            'Specification-Title'   : mod_name,
+            'Specification-Vendor'  : mod_author,
+            'Specification-Version' : mod_version,
+            'Implementation-Title'  : project.name,
+            'Implementation-Version': mod_version,
+            'Implementation-Vendor' : mod_author,
+            'Built-On-Minecraft'    : minecraft_version
+    ])
+}
+
+processResources {
+    def names = ['mod_id', 'mod_name', 'mod_version', 'mod_author', 'mod_license', 'mod_description', 'java_version',
+                 'minecraft_version_range', 'fabric_minecraft_version_range', 'fabric_loader_version_range',
+                 'forge_version_range', 'forge_loader_version_range', 'neoforge_version_range', 'fabric_mixins',
+                 'pack_format', 'pack_min_format', 'pack_max_format']
+    def values = names.collectEntries { [it, project.findProperty(it) ?: ''] }
+    inputs.properties(values)
+    filesMatching(['pack.mcmeta', 'fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', '*.mixins.json']) {
+        expand(values)
+    }
+}

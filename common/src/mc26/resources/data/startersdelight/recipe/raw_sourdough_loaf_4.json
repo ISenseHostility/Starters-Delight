@@ -1,0 +1,16 @@
+{
+  "type": "startersdelight:levain",
+  "category": "misc",
+  "group": "raw_sourdough_loaf",
+  "ingredients": [
+    "startersdelight:starter_bowl",
+    "#startersdelight:loaf_dough",
+    "#startersdelight:loaf_dough",
+    "#startersdelight:loaf_dough",
+    "#startersdelight:loaf_dough"
+  ],
+  "result": {
+    "id": "startersdelight:raw_sourdough_loaf",
+    "count": 4
+  }
+}

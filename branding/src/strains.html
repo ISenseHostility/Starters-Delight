@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: the four strains</title>
+<link rel="stylesheet" href="lib/base.css">
+<link rel="stylesheet" href="lib/panels.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+<script src="lib/panels.js"></script>
+</head>
+<body>
+<div id="art"><div class="panels"></div></div>
+<script>
+  const { C, S, DOUGH, px, rect, dither, loop, wave, hop, rng } = PX;
+  const FRAMES = 40, FLOOR = 40;
+  // A small landscape: sky colors from top to bottom, hills behind the ground
+  const land = (sky, hill, ground, seed) => (c, x0, x1, inner) => {
+    const rand = rng(seed), phase = rand() * 6;
+    for (let y = 1; y < FLOOR + 3; y++) for (let x = x0; x < x1; x++) {
+      if (!inner(x, y)) continue;
+      const k = y / FLOOR * (sky.length - 1), i = Math.min(sky.length - 2, Math.floor(k));
+      const top = FLOOR - 9 - 3 * Math.sin(x / 7 + phase) - 2 * Math.sin(x / 3.1 + phase);
+      let col = dither(x, y, k - i, sky[i], sky[i + 1]);
+      if (y > top) col = y < top + 1.5 ? hill[0] : dither(x, y, 0.3, hill[1], hill[2]);
+      if (y >= FLOOR) col = y === FLOOR ? ground[0] : (x * 7 + y * 3) % 5 === 0 ? ground[2] : ground[1];
+      px(c, x, y, col);
+    }
+  };
+  const star = (strain, x, f, i) => {
+    const j = hop(loop(f, FRAMES, 2, 1 - i * 0.13), 5);
+    return [x + 11, FLOOR - j.lift, { w: 15 + j.w, h: 13 + j.h, dough: DOUGH[strain], mood: (f + i * 9) % FRAMES < 3 ? 'blink' : 'calm', look: -1 }];
+  };
+  const jar = (c, strain, x, f) => S.jar(c, x - 19, FLOOR, { w: 19, h: 21, fill: 0.75 + 0.1 * wave(f, FRAMES), dough: DOUGH[strain], lift: wave(f, FRAMES, 4) > 0.7 ? 1 : 0,
+    bubbles: [[0.1, loop(f, FRAMES, 2)], [0.45, loop(f, FRAMES, 3, 0.4)], [0.8, loop(f, FRAMES, 2, 0.7)]] });
+  // Falling (or rising) specks across a panel
+  const specks = (c, x, f, n, seed, color, { up = false, sway = 0 } = {}) => {
+    const rand = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const sx = x - 21 + rand() * 42, t = loop(f, FRAMES, 1 + Math.floor(rand() * 2), rand()), y = up ? FLOOR - t * FLOOR : t * FLOOR;
+      px(c, Math.round(sx + sway * Math.sin(t * 6 + i)), Math.round(y) + 1, Array.isArray(color) ? color[i % color.length] : color);
+    }
+  };
+  PX.panels({
+    height: 59, floor: FLOOR, frames: FRAMES, panels: [
+      { name: 'Meadow', text: 'Keeps you full', back: land(['#4d86c4', '#7db3de', '#bfe0ee'], ['#a5d06a', '#7fb04a', '#6a9a3d'], ['#9ccc5c', '#7a5236', '#664329'], 3), paint(c, x, f) {
+        [[-14, 6], [9, 10]].forEach(([dx, y], i) => { const cx = x + dx + Math.round(1.5 * wave(f, FRAMES, 1, i / 2)); rect(c, cx, y, 9, 2, C.white); rect(c, cx + 2, y - 1, 4, 1, C.white); });
+        jar(c, 'meadow', x, f); S.blob(c, ...star('meadow', x, f, 0));
+        [-22, -20, 21, 22].forEach((dx, i) => { const h = 2 + (i % 2); rect(c, x + dx + (wave(f, FRAMES, 2, i / 4) > 0.5 ? 1 : 0), FLOOR - h, 1, 1, C.wheat); rect(c, x + dx, FLOOR - h + 1, 1, h - 1, C.leafDark); });
+      } },
+      { name: 'Frost', text: 'No more freezing', back: land(['#4a5f86', '#7a93b8', '#b5c9de'], ['#ffffff', '#dbe9f3', '#c3d6e6'], ['#ffffff', '#d5e5f0', '#a9c3d8'], 8), paint(c, x, f) {
+        specks(c, x, f, 12, 5, '#dcebf5', { sway: 2 });
+        jar(c, 'frost', x, f); S.blob(c, ...star('frost', x, f, 1));
+        specks(c, x, f, 8, 9, C.white, { sway: 2 });
+      } },
+      { name: 'Bog', text: 'Cuts bad effects short', back: land(['#27301f', '#3f4c2c', '#66723c'], ['#5a6b33', '#3f4d27', '#35421f'], ['#6d7f3c', '#3b2c1d', '#2d2116'], 13), paint(c, x, f) {
+        jar(c, 'bog', x, f); S.blob(c, ...star('bog', x, f, 2));
+        // Fireflies
+        [[-18, 9], [-4, 5], [6, 13], [19, 8], [14, 20]].forEach(([dx, y], i) => {
+          const glow = wave(f, FRAMES, 1 + i % 2, i * 0.23);
+          if (glow > 0) px(c, x + dx + Math.round(2 * wave(f, FRAMES, 1, i * 0.3)), y + Math.round(1.5 * wave(f, FRAMES, 2, i * 0.4)), glow > 0.6 ? '#f4ff9a' : '#a9bf4f');
+        });
+      } },
+      { name: 'Ember', text: 'Rises 10x as fast', back: land(['#2a0a0c', '#4a1212', '#8a2a18'], ['#a63a20', '#5c1a16', '#4a1413'], ['#8a3230', '#5a1f20', '#461617'], 21), paint(c, x, f) {
+        specks(c, x, f, 14, 7, [C.flame, C.flameHot, C.spark], { up: true, sway: 2 });
+        jar(c, 'ember', x, f); S.blob(c, ...star('ember', x, f, 3));
+      } },
+    ],
+  });
+</script>
+</body>
+</html>

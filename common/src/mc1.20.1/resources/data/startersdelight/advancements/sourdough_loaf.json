@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "startersdelight:sourdough_loaf"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.sourdough_loaf.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.sourdough_loaf.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "startersdelight:sourdough_loaf"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "startersdelight:starter_bowl"
+}

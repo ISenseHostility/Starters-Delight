@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Starter's Delight: item</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<script src="lib/sprites.js"></script>
+</head>
+<body>
+<div id="art"></div>
+<script>
+  // An item for the tables, 18x18 with its outline. Items with a flat texture use the one from the mod.
+  const { C, S, DOUGH, draw, outline, textures, show, param } = PX;
+  const item = param('item', 'flour');
+  const DRAWN = {
+    starter_jar: (c) => S.jar(c, 3, 17, { w: 12, h: 12, fill: 0.7, bubbles: [[0.3, 0.5], [0.8, 0.7]] }),
+    raw_loaf: (c) => S.loaf(c, 9, 16, { size: 1, bake: 0, cut: 'wheat', rise: 1 }),
+    loaf: (c) => S.loaf(c, 9, 16, { size: 1, cut: 'wheat' }),
+    dough_blob: (c) => S.blob(c, 9, 17, { w: 14, h: 12 }),
+  };
+  // Texture layers and the color each one is tinted with in the game
+  const LAYERS = {
+    flour: [['item/flour']],
+    scoring_stencil: [['item/scoring_stencil_filled']],
+    starter_bowl: [['item/starter_bowl'], ['item/starter_bowl_contents', C.meadow]],
+    slice: [['item/sourdough_slice'], ['item/sourdough_slice_crumb']],
+  };
+  const layers = LAYERS[item] || [];
+  textures(layers.map(([name]) => name)).then((loaded) => show(18, 18, 4, (c) => {
+    if (DRAWN[item]) return DRAWN[item](c);
+    const flat = { w: 16, h: 16, data: Array.from({ length: 16 }, () => Array(16).fill(null)) };
+    const tinted = (color, tint) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * parseInt(tint.slice(i, i + 2), 16) / 255).toString(16).padStart(2, '0')).join('');
+    layers.forEach(([name, tint = '#ffffff']) => loaded[name].data.forEach((row, y) => row.forEach((color, x) => { if (color) flat.data[y][x] = tinted(color, tint); })));
+    return draw(c, outline(flat), 0, 0);
+  })).catch((e) => console.error(e.message));
+</script>
+</body>
+</html>

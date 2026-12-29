@@ -1,0 +1,10 @@
+{
+  "type": "startersdelight:loaf_smoking",
+  "category": "food",
+  "ingredient": "startersdelight:raw_sourdough_loaf",
+  "result": {
+    "id": "startersdelight:sourdough_loaf"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}
