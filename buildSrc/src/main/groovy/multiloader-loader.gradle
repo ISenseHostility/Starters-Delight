@@ -56,6 +56,9 @@ def farmersDelight = project.findProperty("farmersdelight_${project.name}")
 if (project.hasProperty('with_farmersdelight')) {
     afterEvaluate {
         if (!farmersDelight) throw new GradleException("There is no Farmer's Delight for ${project.name} on Minecraft ${minecraft_label}")
+        if (project.name == 'fabric' && mc == '1.20.1') {
+            throw new GradleException("Farmer's Delight for Fabric 1.20.1 can't be loaded this way. Put its jar into fabric/runs/1.20.1/mods and leave out -Pwith_farmersdelight")
+        }
         // Older versions have to remap it first. Fabric and Forge have different names for that.
         def configuration = ['modLocalRuntime', 'modRuntimeOnly', 'runtimeOnly'].find { configurations.findByName(it) }
         dependencies.add(configuration, "maven.modrinth:${farmersDelight}")
