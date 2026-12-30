@@ -2,7 +2,7 @@
 
 <img src="branding/banner.gif" alt="Starter's Delight: it bubbles, it eats, it has a name. Skip a few meals and it walks off!" width="100%">
 
-[![Minecraft LTS: 1.20.1, 1.21.1, 26.1 and 26.4](https://img.shields.io/badge/Minecraft%20LTS-1.20.1%20%C2%B7%201.21.1%20%C2%B7%2026.1%20%C2%B7%2026.4-eebf4d?style=for-the-badge&labelColor=301518)](#supported-versions)
+[![Minecraft LTS: 1.20.1, 1.21.1, 26.1, 26.2, 26.3 and 26.4](https://img.shields.io/badge/Minecraft%20LTS-1.20.1%20%C2%B7%201.21.1%20%C2%B7%2026.1%20%C2%B7%2026.2%20%C2%B7%2026.3%20%C2%B7%2026.4-eebf4d?style=for-the-badge&labelColor=301518)](#supported-versions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-dd8f3f?style=for-the-badge&labelColor=301518)](LICENSE)
 
 <a href="https://www.curseforge.com/minecraft/mc-mods/starters-delight"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
@@ -39,6 +39,7 @@ It works on its own, and it's right at home next to [Farmer's Delight](https://w
 - **🧬 Merge starters:** stir a scoop into another starter to combine two strains. With some luck you get a mutation.
 - **🔪 Carve your bread:** draw your own pattern on an 8×8 grid before baking, or copy it to a whole batch with a stencil.
 - **🍞 Bread you put on the table:** four slices per loaf, eaten one by one. A comparator can tell how much is left.
+- **🔔 An alarm for the hungry:** a comparator next to a jar tells your redstone when it wants food.
 - **🏆 It gets better with age:** starters grow from young to mature, old and heirloom, and their bread gets stronger each time.
 - **👣 Dough Blobs:** starve a starter for nine days and it walks off. You can win it back.
 - **⚙️ Configurable:** every waiting time, the chance of a mutation, and whether starters can escape at all.
@@ -58,6 +59,8 @@ It works on its own, and it's right at home next to [Farmer's Delight](https://w
 
 > [!TIP]
 > Going away for a while? A starter next to ice falls asleep. It doesn't get hungry, and it doesn't age either.
+>
+> Afraid to forget? A comparator next to a jar gives a signal of 10 when the starter gets hungry and 15 when it turns sour. Below that, it reads 0 for an empty jar, 1 for water, 2 for flour and water, and 3 to 6 for how full a happy or sleeping starter is.
 
 <a name="four-strains"></a>
 <img src="branding/headers/strains.gif" alt="Four strains" width="100%">
@@ -123,6 +126,8 @@ Every version below is a long-term support (**LTS**) version: all of them get ne
 | Minecraft | Support | Fabric | Forge | NeoForge |
 | --- | :-: | :-: | :-: | :-: |
 | **26.4 and 26.4.1** | **LTS** | ✅ | ✅ | ✅ |
+| **26.3** | **LTS** | ✅ | ✅ | ✅ |
+| **26.2** | **LTS** | ✅ | ✅ | ✅ |
 | **26.1 to 26.1.2** | **LTS** | ✅ | ✅ | ✅ |
 | **1.21.1** | **LTS** | ✅ | ✅ | ✅ |
 | **1.20.1** | **LTS** | ✅ | ✅ | ✅ (Forge jar) |
@@ -149,7 +154,7 @@ The settings are in `config/startersdelight-common.toml`. Restart the game or th
 
 | Minecraft | Fabric | Forge | NeoForge |
 | --- | :-: | :-: | :-: |
-| **26.4, 26.1** | [Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated) | not available | not available |
+| **26.4, 26.3, 26.2, 26.1** | [Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated) | not available | not available |
 | **1.21.1** | [Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated) | not available | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) |
 | **1.20.1** | [Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) |
 
@@ -207,7 +212,7 @@ You need Java 25. Gradle downloads the older versions it needs by itself.
 
 ```bash
 ./build-all.sh                          # every jar, in build/release
-./gradlew build -Pmc=1.21.1             # one Minecraft version: 1.20.1, 1.21.1, 26.1 or 26.4
+./gradlew build -Pmc=1.21.1             # one Minecraft version: 1.20.1, 1.21.1, 26.1, 26.2, 26.3 or 26.4
 ./gradlew :fabric:runClient -Pmc=26.4   # play it (:fabric, :forge or :neoforge)
 ```
 
@@ -215,6 +220,7 @@ Add `-Pwith_farmersdelight` to play with Farmer's Delight where it exists, or `-
 
 - `common/` is the mod itself, and `fabric/`, `forge/` and `neoforge/` connect it to the loaders. Code for some versions only is in folders next to `src/main`, listed in `versions/*.properties`.
 - `tools/generate_resources.py` writes the textures, models, recipes and translations, and `tools/check_resources.py` looks for missing ones.
+- `tools/playtest.sh` runs that playthrough without a screen, `tools/test_jars.py` checks the jars on real servers, and `tools/test_multiplayer.py` lets two players join one.
 - `branding/` draws every picture on this page: `cd branding && npm install && npm run render`.
 
 **Publishing:** run the **Publish to CurseForge** workflow in the *Actions* tab. It needs the secret `CURSEFORGE_TOKEN` and the project number in `gradle.properties`.

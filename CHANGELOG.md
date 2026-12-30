@@ -2,6 +2,13 @@
 
 ---
 
+## 0.4.0
+
+- 🌐 Now also for Minecraft 26.2 and 26.3, on Fabric, Forge and NeoForge. Both are LTS versions, like all the others.
+- 🔔 A comparator reads a Starter Jar: 10 when the starter is hungry and 15 when it's sour, so your redstone can warn you before it walks off.
+- ⚙️ If `doughBlobs` in the settings is anything other than `true` or `false`, the log now tells you. Before, it just let your starters escape.
+- 🧹 The log on Fabric 1.20.1 and 1.21.1 no longer starts with an error about the Dough Blob.
+
 ## 0.3.0
 
 - 🌐 Now for Fabric, Forge and NeoForge, on Minecraft 1.20.1, 1.21.1, 26.1 to 26.1.2, and 26.4 to 26.4.1. All of them are LTS versions.
