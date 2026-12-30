@@ -18,12 +18,16 @@ COMMON = Path(__file__).resolve().parent.parent / "common/src"
 MOD = "startersdelight"
 MOODS = ["water", "batter", "happy", "hungry", "sour", "asleep"]  # order of JarContents.Mood after EMPTY
 
-TARGETS = ["1.20.1", "1.21.1", "26.1", "26.4"]
+TARGETS = ["1.20.1", "1.21.1", "26.1", "26.2", "26.3", "26.4"]
 OVERLAYS = {  # biggest first, keep in sync with versions/*.properties
-    "main": {"1.20.1", "1.21.1", "26.1", "26.4"},
-    "from_1.21": {"1.21.1", "26.1", "26.4"},
+    "main": set(TARGETS),
+    "from_1.21": set(TARGETS) - {"1.20.1"},
     "before_26": {"1.20.1", "1.21.1"},
-    "mc26": {"26.1", "26.4"},
+    "mc26": {"26.1", "26.2", "26.3", "26.4"},
+    "from_26.2": {"26.2", "26.3", "26.4"},
+    "mc26.1_to_26.3": {"26.1", "26.2", "26.3"},
+    "from_26.3": {"26.3", "26.4"},
+    "mc26.1_to_26.2": {"26.1", "26.2"},
     **{f"mc{target}": {target} for target in TARGETS},
 }
 files = {target: {} for target in TARGETS}  # target -> path inside of resources/ -> bytes
@@ -368,7 +372,7 @@ def box(start, end, faces, tint=False, tint_index=0):
     return {"from": start, "to": end, "faces": result}
 
 
-OLD, NEW = ["1.20.1", "1.21.1"], ["26.1", "26.4"]
+OLD, NEW = ["1.20.1", "1.21.1"], ["26.1", "26.2", "26.3", "26.4"]
 SIDES = ["north", "south", "west", "east"]
 
 
@@ -611,7 +615,7 @@ def recipe_unlocks(target):
 
 
 def loot(target):
-    newest = target == "26.4"  # Loot tables were renovated in Minecraft 26.2
+    newest = target in ("26.3", "26.4")  # Loot tables were renovated in Minecraft 26.3
 
     def function(name, condition=None, **values):
         return {"type" if newest else "function": name, **values, **when(condition)}
@@ -646,7 +650,7 @@ def loot(target):
     bonus = {"count": {"type": "minecraft:uniform", "min": 0, "max": 1}} if target != "1.20.1" else {"count": {"min": 0, "max": 1}}
     looting = function("minecraft:looting_enchant", **bonus) if target == "1.20.1" else function("minecraft:enchanted_count_increase", enchantment="minecraft:looting", **bonus)
     burning = {"type" if newest else "condition": "minecraft:entity_properties", "entity": "this",
-               "predicate": {"minecraft:flags" if newest else "flags": {"is_on_fire": True}}}
+               "predicate": {"flags" if target in (*OLD, "26.1") else "minecraft:flags": {"is_on_fire": True}}}
     data(target, "loot_table", "entities/dough_blob", {"type": "minecraft:entity", "pools": [{"rolls": 1, "entries": [
         {"type": "minecraft:alternatives", "children": [item("minecraft:bread", amount, looting, condition=burning), item(f"{MOD}:flour", amount, looting)]}]}]})
 

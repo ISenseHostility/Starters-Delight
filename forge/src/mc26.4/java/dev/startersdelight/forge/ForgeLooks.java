@@ -1,7 +1,7 @@
 package dev.startersdelight.forge;
 
 import dev.startersdelight.client.ClientEntries;
-import net.minecraft.client.Minecraft;
+import dev.startersdelight.client.Screens;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Renderers and item variants. */
@@ -9,7 +9,7 @@ final class ForgeLooks {
     private ForgeLooks() {}
 
     static void open(Screen screen) {
-        Minecraft.getInstance().gui.setScreen(screen);
+        Screens.open(screen);
     }
 
     static void register() {

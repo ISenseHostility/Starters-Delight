@@ -7,7 +7,7 @@ import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
-/** The client has registries of its own since Minecraft 26.2. Renderers go by the name of the block entity or entity. */
+/** The client has registries of its own since Minecraft 26.4. Renderers go by the name of the block entity or entity. */
 public final class ClientEntries {
     private ClientEntries() {}
 

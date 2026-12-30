@@ -2,7 +2,7 @@ package dev.startersdelight.neoforge;
 
 import dev.startersdelight.client.BlockTints;
 import dev.startersdelight.client.ClientEntries;
-import net.minecraft.client.Minecraft;
+import dev.startersdelight.client.Screens;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -12,7 +12,7 @@ final class NeoForgeLooks {
     private NeoForgeLooks() {}
 
     static void open(Screen screen) {
-        Minecraft.getInstance().gui.setScreen(screen);
+        Screens.open(screen);
     }
 
     static void register(IEventBus modBus) {

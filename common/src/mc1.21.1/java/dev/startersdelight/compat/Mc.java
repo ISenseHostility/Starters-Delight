@@ -114,7 +114,8 @@ public final class Mc {
 
     /** MISC, so mobs of this type never count towards a spawning limit. */
     public static <T extends Entity> EntityType<T> entityType(String name, EntityType.EntityFactory<T> factory, float width, float height, float eyeHeight) {
-        return EntityType.Builder.of(factory, MobCategory.MISC).sized(width, height).eyeHeight(eyeHeight).clientTrackingRange(8).build(id(name).toString());
+        // The game only uses this name to look for converters of old saves. It has none for mods, and complains in the log.
+        return EntityType.Builder.of(factory, MobCategory.MISC).sized(width, height).eyeHeight(eyeHeight).clientTrackingRange(8).build("minecraft:slime");
     }
 
     // ------------------------------------------------------------ items

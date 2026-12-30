@@ -261,6 +261,24 @@ public class StarterJarBlock extends CompatEntityBlock {
     }
 
     @Override
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    /** Anything from 10 on means that it wants food. */
+    @Override
+    protected int comparatorSignal(BlockState state) {
+        return switch (state.getValue(MOOD)) {
+            case EMPTY -> 0;
+            case WATER -> 1;
+            case BATTER -> 2;
+            case HAPPY, ASLEEP -> 2 + state.getValue(FILL);
+            case HUNGRY -> 10;
+            case SOUR -> 15;
+        };
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(MOOD, FILL);
     }

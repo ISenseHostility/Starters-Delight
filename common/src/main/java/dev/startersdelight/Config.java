@@ -41,8 +41,14 @@ public final class Config {
 
         static Values parse(Map<String, String> entries) {
             double[] numbers = OPTIONS.stream().mapToDouble(option -> number(option, entries.get(option.key))).toArray();
-            boolean blobs = !"false".equalsIgnoreCase(entries.get(DOUGH_BLOBS));
-            return new Values(numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], numbers[5], blobs);
+            return new Values(numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], numbers[5], doughBlobs(entries.get(DOUGH_BLOBS)));
+        }
+
+        private static boolean doughBlobs(String text) {
+            if (text == null || text.equalsIgnoreCase("true")) return true;
+            if (text.equalsIgnoreCase("false")) return false;
+            LOGGER.warn("{}: {} must be true or false, but is \"{}\". Using true.", FILE_NAME, DOUGH_BLOBS, text);
+            return true;
         }
 
         private static double number(Option option, String text) {

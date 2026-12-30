@@ -1,7 +1,7 @@
 package dev.startersdelight.fabric;
 
 import dev.startersdelight.client.ClientEntries;
-import net.minecraft.client.Minecraft;
+import dev.startersdelight.client.Screens;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -10,7 +10,7 @@ final class FabricLooks {
     private FabricLooks() {}
 
     static void open(Screen screen) {
-        Minecraft.getInstance().gui.setScreen(screen);
+        Screens.open(screen);
     }
 
     static void register() {

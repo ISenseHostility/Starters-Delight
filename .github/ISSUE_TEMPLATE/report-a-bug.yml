@@ -9,6 +9,8 @@ body:
       options:
         - 26.4.1 (LTS)
         - 26.4 (LTS)
+        - 26.3 (LTS)
+        - 26.2 (LTS)
         - 26.1.2 (LTS)
         - 26.1.1 (LTS)
         - 26.1 (LTS)

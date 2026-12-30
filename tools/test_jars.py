@@ -497,6 +497,9 @@ def check_life(checks, world):
     server.do(f"execute in {nether} run fill 3 98 3 13 105 13 glass hollow")  # or the Dough Blob falls into the depths
     server.do(f"fillbiome 64 {Y - 4} 0 79 {Y + 7} 15 minecraft:snowy_plains")
     server.do(f"fillbiome 96 {Y - 4} 0 111 {Y + 7} 15 minecraft:swamp")
+    # Next to the one in the meadow
+    world.set(39, Y - 1, 8, "stone")
+    world.set(39, Y, 8, "comparator[facing=east]")
     for x, y, z, dimension in places.values():
         world.set(x, y - 1, z, "stone", dimension=dimension)
         world.set(x, y, z, JAR, {"contents": {"stage": "batter", "fill": 2, "keeper": "Steve"}}, dimension)
@@ -508,6 +511,8 @@ def check_life(checks, world):
         world.pass_days(days)
         time.sleep(2.5)  # they look at the clock once per second
         checks.wait(what, all_moods(mood))
+        expected = {"batter": 2, "happy": 4, "hungry": 10, "sour": 15, "empty": 0}[mood]
+        checks.wait(f"a comparator reads {expected} from a jar that is {mood}", lambda: server.data(f"block 39 {Y} 8")["OutputSignal"] == expected, 20)
 
     checks.wait("jars take water and flour", all_moods("batter"))
     time.sleep(2)
@@ -626,7 +631,7 @@ def change_config(path, **values):
 
 
 def check_settings(checks, world):
-    """Runs with hungryAfterDays = 1.0, doughBlobs = false and nonsense for two others."""
+    """Runs with hungryAfterDays = 1.0, doughBlobs = false and nonsense for two others. doughBlobs was nonsense before."""
     log = "\n".join(world.server.log)
     checks.check("a wrong number is reported", re.search(r"WARN.*riseDays must be a number.*\"soon\"", log))
     checks.check("a number out of range is reported", re.search(r"WARN.*mutationChance must be a number.*\"7\.5\"", log))
@@ -739,6 +744,7 @@ def test_new(checks, job, folder, start, mods, port, last, old):
     old_settings = None
     if old:
         visit_old_world(folder, old)
+        change_config(folder / CONFIG, doughBlobs="off")
         old_settings = read_config(folder / CONFIG)
     else:
         clean(folder)
@@ -748,6 +754,7 @@ def test_new(checks, job, folder, start, mods, port, last, old):
         world.server.do("forceload add 0 0 15 47")
         checks.wait("the world loads", lambda: world.server.test(f"if loaded 8 {Y} 40"))
         if last:
+            checks.check("a wrong yes or no is reported", re.search(r"WARN.*doughBlobs must be true or false.*\"off\"", "\n".join(world.server.log)))
             check_keepsakes(checks, world, 8, f"after the update from {last[0]}")
             world.server.run(f"kill @e[type={BLOB},tag=keepsake]")
         check_life(checks, world)
@@ -755,7 +762,7 @@ def test_new(checks, job, folder, start, mods, port, last, old):
         check_bread(checks, world)
         place_keepsakes(world, 40)
         world.server.do("save-all flush")
-    session(checks, job.minecraft, folder, start, first_visit)
+    session(checks, job.minecraft, folder, start, first_visit, expected=["doughBlobs must be"])
     if old_settings:
         settings = read_config(folder / CONFIG)
         checks.check("old settings keep their values", old_settings.items() <= settings.items() and settings["mutationChance"] == "0.25", str(settings))
