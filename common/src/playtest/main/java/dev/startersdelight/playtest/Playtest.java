@@ -101,6 +101,10 @@ public final class Playtest {
 
     /** Called by the agent. Ticks along on the game's own thread until everything is done. */
     public static void run() throws InterruptedException {
+        if (System.getProperty("startersdelight.player") != null) {
+            RemotePlayer.run();
+            return;
+        }
         while (!finished) {
             Thread.sleep(50);
             Minecraft mc = Minecraft.getInstance();

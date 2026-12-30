@@ -1,14 +1,14 @@
 // Only some versions of Minecraft need one
-def accessTransformer = file("src/mc${mc}/resources/META-INF/accesstransformer.cfg")
-if (accessTransformer.exists()) apply plugin: 'net.minecraftforge.accesstransformers'
+def accessTransformer = overlays.tokenize(',').collect { file("src/${it}/resources/META-INF/accesstransformer.cfg") }.find { it.exists() }
+if (accessTransformer) apply plugin: 'net.minecraftforge.accesstransformers'
 apply plugin: 'net.minecraftforge.gradle'
 
 minecraft {
     mappings channel: 'official', version: minecraft_version
-    if (accessTransformer.exists()) accessTransformers.from(accessTransformer)
+    if (accessTransformer) accessTransformers.from(accessTransformer)
     runs {
         register('client') {
-            workingDir.convention layout.projectDirectory.dir("runs/${mc}")
+            workingDir.convention layout.projectDirectory.dir(runFolder)
         }
     }
 }

@@ -5,7 +5,7 @@ legacyForge {
     runs {
         client {
             client()
-            gameDirectory = file("runs/${mc}")
+            gameDirectory = file(runFolder)
         }
     }
     mods {

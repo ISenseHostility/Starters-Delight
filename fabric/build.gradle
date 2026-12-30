@@ -23,7 +23,7 @@ loom {
     runs {
         client {
             client()
-            runDir("runs/${mc}")
+            runDir(runFolder)
         }
     }
 }

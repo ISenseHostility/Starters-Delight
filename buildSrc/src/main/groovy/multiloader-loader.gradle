@@ -31,6 +31,10 @@ tasks.named('sourcesJar', Jar) {
     from(configurations.commonResources)
 }
 
+// Where the game keeps its worlds. Every player of tools/test_multiplayer.py has a folder of their own.
+def player = project.findProperty('playtest_player')
+ext.runFolder = "runs/${mc}${player ? "-${player}" : ''}"
+
 // ./gradlew :fabric:runClient -Pplaytest plays through the whole mod by itself, see common/src/playtest. Everything for
 // that is only part of the build with this property, never of a released jar.
 if (project.hasProperty('playtest')) {
@@ -47,13 +51,19 @@ if (project.hasProperty('playtest')) {
         if (name == 'runClient') {
             dependsOn(agentJar)
             jvmArgumentProviders.add({ ["-javaagent:${agentJar.get().archiveFile.get().asFile}"] } as CommandLineArgumentProvider)
+            // Joins a server instead, and does what tools/test_multiplayer.py says
+            if (player) {
+                jvmArgumentProviders.add({ ["-Dstartersdelight.player=${player}"] } as CommandLineArgumentProvider)
+                argumentProviders.add({ ['--username', player, '--quickPlayMultiplayer', project.findProperty('playtest_server')] } as CommandLineArgumentProvider)
+            }
         }
     }
 }
 
 // ./gradlew :fabric:runClient -Pwith_farmersdelight plays with Farmer's Delight, if it exists for this version and loader
 def farmersDelight = project.findProperty("farmersdelight_${project.name}")
-if (project.hasProperty('with_farmersdelight')) {
+// The other loaders are part of the build as well, but only the one that runs needs it.
+if (project.hasProperty('with_farmersdelight') && gradle.startParameter.taskNames.any { it.startsWith(":${project.name}:") }) {
     afterEvaluate {
         if (!farmersDelight) throw new GradleException("There is no Farmer's Delight for ${project.name} on Minecraft ${minecraft_label}")
         if (project.name == 'fabric' && mc == '1.20.1') {
@@ -75,6 +85,7 @@ tasks.register('curseforge', TaskPublishCurseForge) {
     apiToken = System.getenv('CURSEFORGE_TOKEN') ?: ''
     // -Pcurseforge_dry_run only prints what would be sent
     debugMode = project.hasProperty('curseforge_dry_run')
+    doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
     def projectId = project.findProperty('curseforge_project_id')
     doFirst {
         if (!projectId) throw new GradleException('Set curseforge_project_id in gradle.properties first. The number is on the project page, under "About Project".')
