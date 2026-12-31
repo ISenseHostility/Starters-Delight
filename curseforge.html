@@ -29,6 +29,7 @@
 <li><strong>🔪 Carve your bread:</strong> draw your own pattern on an 8×8 grid before baking, or copy it to a whole batch with a stencil.</li>
 <li><strong>🍞 Bread you put on the table:</strong> four slices per loaf, eaten one by one. A comparator can tell how much is left.</li>
 <li><strong>🔔 An alarm for the hungry:</strong> a comparator next to a jar tells your redstone when it wants food.</li>
+<li><strong>🌾 Dinner is served:</strong> hoppers, droppers and dispensers with flour feed a jar while you're busy.</li>
 <li><strong>🏆 It gets better with age:</strong> starters grow from young to mature, old and heirloom, and their bread gets stronger each time.</li>
 <li><strong>👣 Dough Blobs:</strong> starve a starter for nine days and it walks off. You can win it back.</li>
 <li><strong>⚙️ Configurable:</strong> every waiting time, the chance of a mutation, and whether starters can escape at all.</li>
@@ -51,6 +52,8 @@
 <p><strong>Going away for a while?</strong> A starter next to ice falls asleep. It doesn't get hungry, and it doesn't age either.</p>
 
 <p><strong>Afraid to forget?</strong> A comparator next to a jar gives a signal of 10 when the starter gets hungry and 15 when it turns sour. Below that, it reads 0 for an empty jar, 1 for water, 2 for flour and water, and 3 to 6 for how full a happy or sleeping starter is.</p>
+
+<p><strong>Too busy to feed it?</strong> Point a hopper or dropper with flour at the jar. They bring one flour at a time, so they can't save a sour starter. A dispenser with at least 3 Flour can. All of them only work while the area is loaded.</p>
 
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/Starters-Delight/HEAD/branding/headers/strains.gif" alt="Four strains" width="800" /></p>
 
@@ -181,6 +184,8 @@
 <p><strong>My starter turned grey. Is it dead?</strong> No, only sour. Hold at least 3 flour and use them on the jar. Do it before day nine.</p>
 
 <p><strong>My jar is empty and there are noises outside!</strong> Your starter went to look for food. Drop some flour or bread, let it eat three times, then catch it with the empty jar.</p>
+
+<p><strong>I have a hopper full of flour, but my starter is still sour. Why?</strong> Hoppers stop when you're far away, but starters still get hungry. A sour one needs 3 flour at once, and a hopper only brings one at a time. Feed it by hand, or let a dispenser do it.</p>
 
 <p><strong>I don't want them to escape.</strong> Set <code>doughBlobs</code> to <code>false</code>. Starters then just stay sour until you feed them.</p>
 

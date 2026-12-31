@@ -2,6 +2,13 @@
 
 ---
 
+## 0.5.0
+
+- 🤝 The server and all players have to update together.
+- 🌾 Hoppers and droppers feed a Starter Jar. Point one at a jar, from above or from the side, and fill it with flour. They stop when the starter is full, and go on when it gets hungry.
+- 🛟 Dispensers feed it too, and can even save a sour starter, as long as they hold the 3 flour it needs. They work with the Flour of this mod.
+- 🔁 Together with the comparator from 0.4.0, a jar can call for its own dinner: lead its signal to a dispenser with flour.
+
 ## 0.4.0
 
 - 🌐 Now also for Minecraft 26.2 and 26.3, on Fabric, Forge and NeoForge. Both are LTS versions, like all the others.
