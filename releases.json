@@ -1,6 +1,6 @@
 {
   "0.5.0": {
-    "status": "publishing",
+    "status": "published",
     "commit": "df5d00d",
     "runs": [52916983686],
     "files": {
@@ -19,6 +19,7 @@
       "neoforge 1.21.1": 10761413,
       "neoforge 26.1": 10761404,
       "neoforge 26.2": 10761394,
+      "neoforge 26.3": 10761602,
       "neoforge 26.4": 10761415
     }
   },
