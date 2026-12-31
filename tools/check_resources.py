@@ -120,6 +120,9 @@ def check(target, overlays):
         for sign, reference in re.findall(r'"(#?)startersdelight:([\w/]+)"', json.dumps(value)):
             need(reference in (tags if sign else {*items, *blocks, *tags, *literals}), f"{name}: unknown reference {reference}")
 
+    for name in re.findall(r'Registries\.DISPENSE_BEHAVIOR, Mc\.id\("(\w+)"\)', code):
+        need(f"dispense_behavior/{name}.json" in data, f"nothing says what dispensers do with {name}")
+
     # Advancements
     recipes = {name.split("/", 1)[1].removesuffix(".json") for name in data if name.startswith(("recipe/", "recipes/"))}
     need(len(recipes) >= 9, f"only {len(recipes)} recipes")

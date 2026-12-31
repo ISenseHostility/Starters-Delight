@@ -687,6 +687,13 @@ def tags(target):
         tag("item", "foods/edible_when_placed", f"{MOD}:sourdough_loaf", namespace="c")
 
 
+def dispensing(target):
+    """What dispensers do with flour. Older versions have this in Dispensing.java."""
+    if target == "26.4":
+        # Without a jar in front, the same as other items
+        data(target, "dispense_behavior", "flour", [{"type": name} for name in (f"{MOD}:feed_starter", "minecraft:equip_sulfur_cube", "minecraft:drop_item")])
+
+
 def advancements(target):
     def advancement(name, icon, parent=None, custom_trigger=None, **display):
         done = {"trigger": f"{MOD}:{custom_trigger}"} if custom_trigger else holding(target, icon)
@@ -836,6 +843,7 @@ if __name__ == "__main__":
         recipe_unlocks(version)
         loot(version)
         tags(version)
+        dispensing(version)
         advancements(version)
     asset("lang/en_us", LANG)
     write_everything()

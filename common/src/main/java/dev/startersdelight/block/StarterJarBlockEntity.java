@@ -76,6 +76,20 @@ public class StarterJarBlockEntity extends DataBlockEntity {
         return level != null && Surroundings.isIced(level, worldPosition);
     }
 
+    /** Feeds the starter without a player, by the same rules. Returns how much flour it ate, 0 if that is not enough or it wants none. */
+    int feed(int flour) {
+        int meal = mealSize();
+        if (meal == 0 || meal > flour) return 0;
+        setContents(contents.fed());
+        return meal;
+    }
+
+    /** Flour the next meal takes right now, or 0 if it does not want any. */
+    int mealSize() {
+        settle();
+        return contents == null ? 0 : contents.mealSize(isAsleep());
+    }
+
     /** Catches up with everything that happened since the last update. */
     public void settle() {
         if (level == null || contents == null) return;

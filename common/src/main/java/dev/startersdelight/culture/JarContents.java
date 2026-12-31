@@ -83,6 +83,16 @@ public record JarContents(Stage stage, Optional<Culture> culture, long clock, in
         };
     }
 
+    /** Flour the next meal takes, or 0 if there is no starter or no room for more. */
+    public int mealSize(boolean asleep) {
+        return switch (mood(asleep)) {
+            case SOUR -> SOUR_RESCUE_FLOUR;
+            case HUNGRY -> 1;
+            case HAPPY, ASLEEP -> fill < MAX_FILL ? 1 : 0;
+            default -> 0;
+        };
+    }
+
     public JarContents fed() {
         return with(culture, 0L, Math.min(MAX_FILL, fill + 1), updated);
     }

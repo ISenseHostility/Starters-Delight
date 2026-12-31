@@ -24,6 +24,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +33,7 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -44,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** Water, then flour, then patience: the home of a starter. */
-public class StarterJarBlock extends CompatEntityBlock {
+public class StarterJarBlock extends CompatEntityBlock implements WorldlyContainerHolder {
     public static final EnumProperty<Mood> MOOD = EnumProperty.create("mood", Mood.class);
     public static final IntegerProperty FILL = IntegerProperty.create("fill", 1, JarContents.MAX_FILL);
 
@@ -142,6 +145,22 @@ public class StarterJarBlock extends CompatEntityBlock {
         PlayerItems.use(stack, flour, player);
         jar.setContents(next);
         play(level, pos, Mc.sound("block.honey_block.place"));
+    }
+
+    /** Feeds a starter from a stack that no player holds. Returns false if it does not want any, or needs more at once. */
+    public static boolean feed(ServerLevel level, BlockPos pos, ItemStack flour) {
+        if (!(level.getBlockEntity(pos) instanceof StarterJarBlockEntity jar)) return false;
+        int eaten = jar.feed(flour.getCount());
+        if (eaten == 0) return false;
+        flour.shrink(eaten);
+        play(level, pos, Mc.sound("block.honey_block.place"));
+        return true;
+    }
+
+    /** What hoppers and droppers put flour into. */
+    @Override
+    public WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos) {
+        return new FlourSlot(level, pos);
     }
 
     private static void merge(ItemStack stack, ServerLevel level, BlockPos pos, Player player, InteractionHand hand,

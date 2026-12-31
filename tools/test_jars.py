@@ -613,6 +613,88 @@ def check_bread(checks, world):
         checks.wait(f"a comparator reads {signal} with {eaten} slices gone", lambda: server.data(f"block 36 {Y} 7").get("OutputSignal") == signal, 20)
 
 
+def check_feeding(checks, world):
+    """Hoppers, droppers and dispensers with flour. Everything stands in its own corner, with a jar or without one."""
+    server = world.server
+    server.run("kill @e[type=item]")
+
+    def starter(days, fill):
+        return {"contents": {"stage": "starter", "culture": {**BUBBLES, "mutation": "potent"}, "clock": round(days * DAY), "fill": fill}}
+
+    def machine(x, y, z, block, *items):
+        world.set(x, y, z, block)
+        server.do(f"data merge block {x} {y} {z} {{Items:[{','.join(items)}]}}")
+
+    def left(x, y, z):
+        return sum(stack.get("Count", stack.get("count", 1)) for stack in world.slots(x, y, z).values())
+
+    def contents(x, z):
+        return (server.data(f"block {x} {Y} {z}") or {}).get("contents", {})
+
+    def is_like(x, z, mood, fill):
+        return server.test(f"if block {x} {Y} {z} {JAR}[mood={mood},fill={fill}]")
+
+    # Hoppers
+    world.set(56, Y, 10, JAR, starter(HUNGRY + 0.1, 2))
+    machine(56, Y + 1, 10, "hopper[facing=down]", world.item("flour", 10, 0))
+    checks.wait("a hopper feeds a hungry starter until it is full", lambda: is_like(56, 10, "happy", 4) and left(56, Y + 1, 10) == 8)
+    world.set(58, Y, 10, JAR, starter(1, 2))
+    machine(59, Y, 10, "hopper[facing=west]", world.item("minecraft:wheat", 3, 0), world.item("flour", 5, 1))
+    checks.wait("a hopper next to it finds the flour", lambda: is_like(58, 10, "happy", 4) and left(59, Y, 10) == 6)
+    world.set(62, Y, 10, JAR, starter(SOUR + 0.1, 2))
+    machine(62, Y + 1, 10, "hopper[facing=down]", world.item("flour", 5, 0))
+    world.set(56, Y, 13, JAR)
+    machine(56, Y + 1, 13, "hopper[facing=down]", world.item("flour", 5, 0))
+    world.set(58, Y, 13, JAR, {"contents": {"stage": "water", "fill": 2}})
+    machine(58, Y + 1, 13, "hopper[facing=down]", world.item("flour", 5, 0))
+    machine(60, Y - 1, 13, "hopper[facing=down]")
+    world.set(60, Y, 13, JAR, starter(1, 4))
+    time.sleep(3)
+    checks.check("a hopper keeps the rest", left(56, Y + 1, 10) == 8 and left(59, Y, 10) == 6)
+    checks.check("a hopper cannot save a sour starter", is_like(62, 10, "sour", 2) and left(62, Y + 1, 10) == 5)
+    checks.check("a hopper only feeds starters", world.mood(56, Y, 13, "empty") and world.mood(58, Y, 13, "water") and left(56, Y + 1, 13) == left(58, Y + 1, 13) == 5)
+    checks.check("a hopper takes nothing out", is_like(60, 13, "happy", 4) and left(60, Y - 1, 13) == 0)
+
+    # Droppers and dispensers, which work once when they get power
+    def power(x, z):
+        world.set(x, Y + 1, z, "redstone_block")
+
+    world.set(56, Y, 16, JAR, starter(1, 2))
+    machine(57, Y, 16, "dropper[facing=west]", world.item("flour", 5, 0))
+    power(57, 16)
+    checks.wait("a dropper feeds it", lambda: is_like(56, 16, "happy", 3) and left(57, Y, 16) == 4, 30)
+    for x, flour in [(60, 2), (64, 5)]:
+        world.set(x, Y, 16, JAR, starter(SOUR + 0.1, 2))
+        machine(x + 1, Y, 16, "dispenser[facing=west]", world.item("flour", flour, 0))
+        power(x + 1, 16)
+    checks.wait("a dispenser saves a sour starter with three flour", lambda: is_like(64, 16, "happy", 3) and left(65, Y, 16) == 2, 30)
+    checks.check("two flour are not enough", is_like(60, 16, "sour", 2) and left(61, Y, 16) == 2)
+    world.set(68, Y, 16, JAR, starter(1, 4))
+    machine(69, Y, 16, "dispenser[facing=west]", world.item("flour", 5, 0))
+    power(69, 16)
+    time.sleep(2)
+    checks.check("a dispenser keeps flour for later", left(69, Y, 16) == 5 and not server.test(f"positioned 60 {Y} 16 if entity @e[type=item,distance=..20]"))
+    machine(73, Y, 16, "dispenser[facing=west]", world.item("flour", 5, 0))
+    power(73, 16)
+    checks.wait("without a jar, a dispenser drops flour", lambda: left(73, Y, 16) == 4 and server.test(f"positioned 72 {Y} 16 if entity @e[type=item,distance=..4]"), 30)
+    server.run("kill @e[type=item]")
+
+    # A jar that calls for food by itself: comparator, redstone, dispenser
+    world.set(56, Y, 20, JAR, starter(1, 4))
+    machine(57, Y, 20, "dispenser[facing=west]", world.item("flour", 5, 0))
+    world.set(56, Y, 21, "comparator[facing=north]")
+    for x, z in [(56, 22), (57, 22), (58, 22), (59, 22), (59, 21), (59, 20), (58, 20)]:
+        world.set(x, Y, z, "redstone_wire")
+    time.sleep(2)
+    checks.check("the dispenser waits", left(57, Y, 20) == 5)
+    for meal in (1, 2):
+        world.pass_days(HUNGRY + 0.1 if meal == 2 else HUNGRY - 0.9)
+        checks.wait(f"a comparator and a dispenser feed it, meal {meal}", lambda: is_like(56, 20, "happy", 4) and left(57, Y, 20) == 5 - meal)
+    checks.wait("the first hopper went on as well", lambda: is_like(56, 10, "happy", 4) and left(56, Y + 1, 10) == 7)
+    kept = {key: value for key, value in BUBBLES.items() if key not in ("age", "mutation")}
+    checks.check("it is still the same starter", not difference(contents(56, 20), {"culture": kept}), str(contents(56, 20)))
+
+
 # ---------------------------------------------------------------- settings
 
 CONFIG = "config/startersdelight-common.toml"
@@ -760,6 +842,7 @@ def test_new(checks, job, folder, start, mods, port, last, old):
         check_life(checks, world)
         check_blob(checks, world)
         check_bread(checks, world)
+        check_feeding(checks, world)
         place_keepsakes(world, 40)
         world.server.do("save-all flush")
     session(checks, job.minecraft, folder, start, first_visit, expected=["doughBlobs must be"])

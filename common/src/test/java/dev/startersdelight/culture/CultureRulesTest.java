@@ -68,6 +68,21 @@ class CultureRulesTest {
     }
 
     @Test
+    void mealsDependOnTheMood() {
+        JarContents starter = starter(0);
+        assertEquals(1, starter.mealSize(false), "there is room for more");
+        assertEquals(0, starter.withFill(JarContents.MAX_FILL).mealSize(false), "full and happy");
+        JarContents hungry = starter.withFill(JarContents.MAX_FILL).advance(after(Config.hungryTicks()), false);
+        assertEquals(1, hungry.mealSize(false));
+        assertEquals(0, hungry.mealSize(true), "full and asleep");
+        JarContents sour = starter.advance(after(Config.sourTicks()), false);
+        assertEquals(JarContents.SOUR_RESCUE_FLOUR, sour.mealSize(false));
+        assertEquals(JarContents.SOUR_RESCUE_FLOUR, sour.mealSize(true));
+        assertEquals(0, JarContents.water().mealSize(false));
+        assertEquals(0, JarContents.batter(START, "Alex").mealSize(false));
+    }
+
+    @Test
     void ageStopsWhenSour() {
         JarContents neglected = starter(0).advance(after(500 * DAY), false);
         assertEquals(Config.sourTicks(), neglected.culture().orElseThrow().ageTicks());

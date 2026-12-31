@@ -1,5 +1,6 @@
 package dev.startersdelight.registry;
 
+import dev.startersdelight.compat.Dispensing;
 import dev.startersdelight.compat.Mc;
 import dev.startersdelight.item.LoafItem;
 import dev.startersdelight.item.LoafSliceItem;
@@ -15,7 +16,7 @@ public final class ModItems {
     public static final int SLICE_NUTRITION = 3;
     public static final float SLICE_SATURATION = 0.6F;
 
-    public static final RegistryEntry<Item> FLOUR = item("flour", () -> new Item(Mc.itemProperties("flour")));
+    public static final RegistryEntry<Item> FLOUR = item("flour", Dispensing.flour());
     public static final RegistryEntry<StarterJarItem> STARTER_JAR = item("starter_jar",
             () -> new StarterJarItem(ModBlocks.STARTER_JAR.get(), Mc.blockItemProperties("starter_jar").stacksTo(16)));
     public static final RegistryEntry<StarterBowlItem> STARTER_BOWL = item("starter_bowl",

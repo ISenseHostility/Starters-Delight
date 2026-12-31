@@ -59,6 +59,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -76,6 +77,7 @@ public final class Playtest {
     private static final BlockPos JAR = new BlockPos(1, Y, 11);
     private static final BlockPos LAVA = new BlockPos(6, Y - 1, 6);
     private static final BlockPos GIFT = new BlockPos(0, Y, 12);
+    private static final BlockPos SOUR_JAR = new BlockPos(-2, Y, 12);
     private static final BlockPos LOAF = new BlockPos(0, Y, 11);
     private static final BlockPos FURNACE = new BlockPos(-1, Y, 11);
     private static final BlockPos STOVE = new BlockPos(-2, Y, 11);
@@ -256,6 +258,27 @@ public final class Playtest {
             level.removeBlock(GIFT, false);
             return gift.lineage().giftFrom().equals("Alex") && gift.name().equals("Frosty");
         });
+        step(5, "put a hopper and a dispenser next to jars", () -> server((level, player) -> {
+            WorldClock now = WorldClock.now(level);
+            jar(level, GIFT, starter(Strain.FROST, Config.hungryTicks(), 2, now));
+            level.setBlockAndUpdate(GIFT.above(), Blocks.HOPPER.defaultBlockState());
+            ((Container) level.getBlockEntity(GIFT.above())).setItem(0, new ItemStack(ModItems.FLOUR.get(), 5));
+            jar(level, SOUR_JAR, starter(Strain.EMBER, Config.sourTicks(), 2, now));
+            level.setBlockAndUpdate(SOUR_JAR.west(), Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+            ((Container) level.getBlockEntity(SOUR_JAR.west())).setItem(0, new ItemStack(ModItems.FLOUR.get(), 5));
+            level.setBlockAndUpdate(SOUR_JAR.west().above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        }));
+        waitFor("let them eat", 400, (level, player) -> jar(level, GIFT).contents().fill() == 4 && jar(level, SOUR_JAR).contents().fill() == 3);
+        expect("hoppers and dispensers feed starters", (level, player) ->
+                level.getBlockState(GIFT).getValue(StarterJarBlock.MOOD) == Mood.HAPPY && ((Container) level.getBlockEntity(GIFT.above())).getItem(0).getCount() == 3
+                && level.getBlockState(SOUR_JAR).getValue(StarterJarBlock.MOOD) == Mood.HAPPY && ((Container) level.getBlockEntity(SOUR_JAR.west())).getItem(0).getCount() == 2);
+        shot(20, "4_feeding");
+        step(5, "take them away", () -> server((level, player) -> {
+            for (BlockPos pos : List.of(GIFT.above(), GIFT, SOUR_JAR.west().above(), SOUR_JAR.west(), SOUR_JAR)) {
+                if (level.getBlockEntity(pos) instanceof Container container) container.clearContent();
+                level.removeBlock(pos, false);
+            }
+        }));
     }
 
     private static void planBlob(Minecraft mc) {

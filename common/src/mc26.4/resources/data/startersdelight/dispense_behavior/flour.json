@@ -1,0 +1,11 @@
+[
+  {
+    "type": "startersdelight:feed_starter"
+  },
+  {
+    "type": "minecraft:equip_sulfur_cube"
+  },
+  {
+    "type": "minecraft:drop_item"
+  }
+]
