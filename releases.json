@@ -1,4 +1,9 @@
 {
+  "0.6.0": {
+    "status": "publishing",
+    "commit": "bd0c967",
+    "runs": []
+  },
   "0.5.0": {
     "status": "published",
     "commit": "df5d00d",
