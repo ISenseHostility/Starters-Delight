@@ -40,6 +40,9 @@ public final class ModCreativeTab {
             output.accept(ModItemData.LOAF.on(ModItems.SOURDOUGH_LOAF.get(),
                     LoafData.of(strain, Maturity.YOUNG, "", ScorePattern.PRESETS[strain.ordinal()])));
         }
+        for (Strain strain : Strain.values()) {
+            output.accept(ModItemData.LOAF.on(ModItems.SOURDOUGH_PANCAKES.get(), LoafData.of(strain, Maturity.YOUNG, "", 0L)));
+        }
         output.accept(new ItemStack(ModItems.DOUGH_BLOB_SPAWN_EGG.get()));
     }
 

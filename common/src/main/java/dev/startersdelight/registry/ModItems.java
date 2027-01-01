@@ -4,6 +4,7 @@ import dev.startersdelight.compat.Dispensing;
 import dev.startersdelight.compat.Mc;
 import dev.startersdelight.item.LoafItem;
 import dev.startersdelight.item.LoafSliceItem;
+import dev.startersdelight.item.PancakesItem;
 import dev.startersdelight.item.StarterBowlItem;
 import dev.startersdelight.item.StarterJarItem;
 import dev.startersdelight.item.StencilItem;
@@ -15,6 +16,8 @@ import net.minecraft.world.item.Items;
 public final class ModItems {
     public static final int SLICE_NUTRITION = 3;
     public static final float SLICE_SATURATION = 0.6F;
+    private static final int PANCAKES_NUTRITION = 5;
+    private static final float PANCAKES_SATURATION = 0.5F;
 
     public static final RegistryEntry<Item> FLOUR = item("flour", Dispensing.flour());
     public static final RegistryEntry<StarterJarItem> STARTER_JAR = item("starter_jar",
@@ -31,6 +34,9 @@ public final class ModItems {
             () -> new StencilItem(Mc.itemProperties("scoring_stencil").stacksTo(1)));
     public static final RegistryEntry<Item> DOUGH_BLOB_SPAWN_EGG = item("dough_blob_spawn_egg",
             () -> Mc.spawnEgg(ModEntities.DOUGH_BLOB.get(), 0xF4EAD2, 0xD9A24A, Mc.itemProperties("dough_blob_spawn_egg")));
+    // New items go last, or Forge 1.20.1 warns about changed numbers in older worlds.
+    public static final RegistryEntry<PancakesItem> SOURDOUGH_PANCAKES = item("sourdough_pancakes",
+            () -> new PancakesItem(Mc.itemProperties("sourdough_pancakes").stacksTo(16).food(Mc.food(PANCAKES_NUTRITION, PANCAKES_SATURATION))));
 
     private ModItems() {}
 

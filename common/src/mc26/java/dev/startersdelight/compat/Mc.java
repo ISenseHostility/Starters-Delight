@@ -123,6 +123,11 @@ public final class Mc {
         player.sendOverlayMessage(text);
     }
 
+    /** Puts an item into the inventory, or on the ground if that is full. Only for the server. */
+    public static void give(Player player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) NewerProperties.drop(player, stack);
+    }
+
     public static InteractionResult handled(Level level) {
         return InteractionResult.SUCCESS;
     }

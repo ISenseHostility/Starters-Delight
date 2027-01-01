@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "startersdelight:starter_bowl"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "startersdelight:sourdough_pancakes_smelting",
+      "startersdelight:sourdough_pancakes_smoking",
+      "startersdelight:sourdough_pancakes_campfire"
+    ]
+  }
+}

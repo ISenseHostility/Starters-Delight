@@ -19,10 +19,15 @@ public final class StrainTraits {
     private StrainTraits() {}
 
     public static void apply(LivingEntity eater, LoafData bread) {
+        apply(eater, bread, 1.0F);
+    }
+
+    /** @param share how much of the effect of a slice of bread */
+    public static void apply(LivingEntity eater, LoafData bread, float share) {
         if (eater.level().isClientSide()) return;
         Genes genes = bread.genes();
-        apply(eater, genes.main(), bread.maturity(), genes.breadStrength());
-        genes.second().ifPresent(strain -> apply(eater, strain, bread.maturity(), genes.breadStrength() * Genes.SECOND_STRENGTH));
+        apply(eater, genes.main(), bread.maturity(), share * genes.breadStrength());
+        genes.second().ifPresent(strain -> apply(eater, strain, bread.maturity(), share * genes.breadStrength() * Genes.SECOND_STRENGTH));
     }
 
     private static void apply(LivingEntity eater, Strain strain, Maturity maturity, float strength) {

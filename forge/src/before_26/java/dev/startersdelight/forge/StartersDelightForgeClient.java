@@ -66,7 +66,7 @@ final class StartersDelightForgeClient {
         event.register(Tints::jarItem, ModItems.STARTER_JAR.get());
         event.register(Tints::bowlItem, ModItems.STARTER_BOWL.get());
         event.register(Tints::rawLoafItem, ModItems.RAW_LOAF.get());
-        event.register(Tints::loafItem, ModItems.SOURDOUGH_LOAF.get(), ModItems.SOURDOUGH_SLICE.get());
+        event.register(Tints::loafItem, ModItems.SOURDOUGH_LOAF.get(), ModItems.SOURDOUGH_SLICE.get(), ModItems.SOURDOUGH_PANCAKES.get());
     }
 
     private static void leaveServer(ClientPlayerNetworkEvent.LoggingOut event) {

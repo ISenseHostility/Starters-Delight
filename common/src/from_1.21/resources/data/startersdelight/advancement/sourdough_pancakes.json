@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "startersdelight:sourdough_pancakes"
+    },
+    "title": {
+      "translate": "advancements.startersdelight.sourdough_pancakes.title"
+    },
+    "description": {
+      "translate": "advancements.startersdelight.sourdough_pancakes.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "startersdelight:sourdough_pancakes"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "startersdelight:starter_bowl"
+}

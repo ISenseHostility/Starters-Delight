@@ -1,0 +1,10 @@
+{
+  "type": "startersdelight:loaf_campfire",
+  "category": "food",
+  "ingredient": "startersdelight:starter_bowl",
+  "result": {
+    "id": "startersdelight:sourdough_pancakes"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

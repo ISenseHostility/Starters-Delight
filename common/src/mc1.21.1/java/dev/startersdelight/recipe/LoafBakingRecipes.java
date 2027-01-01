@@ -23,7 +23,7 @@ public final class LoafBakingRecipes {
 
         @Override
         public boolean matches(SingleRecipeInput input, Level level) {
-            return LoafBaking.isRisen(input.item()) && super.matches(input, level);
+            return LoafBaking.isReady(input.item()) && super.matches(input, level);
         }
 
         @Override
@@ -44,7 +44,7 @@ public final class LoafBakingRecipes {
 
         @Override
         public boolean matches(SingleRecipeInput input, Level level) {
-            return LoafBaking.isRisen(input.item()) && super.matches(input, level);
+            return LoafBaking.isReady(input.item()) && super.matches(input, level);
         }
 
         @Override
@@ -65,7 +65,7 @@ public final class LoafBakingRecipes {
 
         @Override
         public boolean matches(SingleRecipeInput input, Level level) {
-            return LoafBaking.isRisen(input.item()) && super.matches(input, level);
+            return LoafBaking.isReady(input.item()) && super.matches(input, level);
         }
 
         @Override

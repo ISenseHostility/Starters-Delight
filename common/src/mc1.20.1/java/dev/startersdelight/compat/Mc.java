@@ -144,6 +144,11 @@ public final class Mc {
         player.displayClientMessage(text, true);
     }
 
+    /** Puts an item into the inventory, or on the ground if that is full. Only for the server. */
+    public static void give(Player player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+    }
+
     public static InteractionResult handled(Level level) {
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

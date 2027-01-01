@@ -31,6 +31,8 @@ public class StarterBowlItem extends CompatItem {
         if (!giver.isEmpty()) {
             tooltip.accept(Component.translatable("tooltip.startersdelight.scooped_by", giver).withStyle(ChatFormatting.DARK_GRAY));
         }
+        // Two lines, because Fabric 1.20.1 does not break long ones
         tooltip.accept(Component.translatable("tooltip.startersdelight.bowl_hint").withStyle(ChatFormatting.DARK_GREEN));
+        tooltip.accept(Component.translatable("tooltip.startersdelight.bowl_hint_more").withStyle(ChatFormatting.DARK_GREEN));
     }
 }

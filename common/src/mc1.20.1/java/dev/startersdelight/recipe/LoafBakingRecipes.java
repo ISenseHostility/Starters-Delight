@@ -30,7 +30,7 @@ public final class LoafBakingRecipes {
 
         @Override
         public boolean matches(Container input, Level level) {
-            return LoafBaking.isRisen(input.getItem(0)) && super.matches(input, level) && fitsIntoFurnace(input, getResultItem(RegistryAccess.EMPTY));
+            return LoafBaking.isReady(input.getItem(0)) && super.matches(input, level) && fitsIntoFurnace(input, getResultItem(RegistryAccess.EMPTY));
         }
 
         @Override
@@ -52,7 +52,7 @@ public final class LoafBakingRecipes {
 
         @Override
         public boolean matches(Container input, Level level) {
-            return LoafBaking.isRisen(input.getItem(0)) && super.matches(input, level) && fitsIntoFurnace(input, getResultItem(RegistryAccess.EMPTY));
+            return LoafBaking.isReady(input.getItem(0)) && super.matches(input, level) && fitsIntoFurnace(input, getResultItem(RegistryAccess.EMPTY));
         }
 
         @Override
@@ -74,7 +74,7 @@ public final class LoafBakingRecipes {
 
         @Override
         public boolean matches(Container input, Level level) {
-            return LoafBaking.isRisen(input.getItem(0)) && super.matches(input, level) && fitsIntoFurnace(input, getResultItem(RegistryAccess.EMPTY));
+            return LoafBaking.isReady(input.getItem(0)) && super.matches(input, level) && fitsIntoFurnace(input, getResultItem(RegistryAccess.EMPTY));
         }
 
         @Override

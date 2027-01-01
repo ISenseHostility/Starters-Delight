@@ -42,6 +42,6 @@ public final class StartersDelightFabricClient implements ClientModInitializer {
         ColorProviderRegistry.ITEM.register(Tints::jarItem, ModItems.STARTER_JAR.get());
         ColorProviderRegistry.ITEM.register(Tints::bowlItem, ModItems.STARTER_BOWL.get());
         ColorProviderRegistry.ITEM.register(Tints::rawLoafItem, ModItems.RAW_LOAF.get());
-        ColorProviderRegistry.ITEM.register(Tints::loafItem, ModItems.SOURDOUGH_LOAF.get(), ModItems.SOURDOUGH_SLICE.get());
+        ColorProviderRegistry.ITEM.register(Tints::loafItem, ModItems.SOURDOUGH_LOAF.get(), ModItems.SOURDOUGH_SLICE.get(), ModItems.SOURDOUGH_PANCAKES.get());
     }
 }

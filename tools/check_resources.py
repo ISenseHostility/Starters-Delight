@@ -93,7 +93,7 @@ def check(target, overlays):
     items = re.findall(r'= item\("(\w+)"', code)
     registered = {kind: re.findall(rf'RegistryEntry\.of\(Registries\.{kind},\s*"(\w+)"', code) for kind in ("BLOCK", "ENTITY_TYPE", "MOB_EFFECT")}
     blocks, entities, effects = registered.values()
-    need(len(items) == 8 and len(blocks) == 3, f"found the items {items} and blocks {blocks}")
+    need(len(items) == 9 and len(blocks) == 3, f"found the items {items} and blocks {blocks}")
     need(entities == ["dough_blob"] and sorted(effects) == ["frostproof", "hearty"], f"found the entities {entities} and effects {effects}")
     loot = "loot_tables" if old else "loot_table"
     for item in items:
@@ -125,7 +125,7 @@ def check(target, overlays):
 
     # Advancements
     recipes = {name.split("/", 1)[1].removesuffix(".json") for name in data if name.startswith(("recipe/", "recipes/"))}
-    need(len(recipes) >= 9, f"only {len(recipes)} recipes")
+    need(len(recipes) >= 13, f"only {len(recipes)} recipes")
     for name, value in data.items():
         if not name.startswith("advancement"):
             continue
@@ -137,6 +137,19 @@ def check(target, overlays):
                 need(own(recipe) in recipes, f"{name}: unlocks unknown recipe {recipe}")
         else:
             need(all(value["display"][key]["translate"] in lang for key in ("title", "description")), f"{name}: no title or description")
+
+    # Every language has the same texts, with the same values to fill in
+    fills = lambda text: re.findall(r"%(?:\d\$)?s", text.replace("%%", ""))
+    languages = {name: value for name, value in assets.items() if name.startswith("lang/")}
+    need(len(languages) == 6, f"found the languages {sorted(languages)}")
+    for name, texts in languages.items():
+        for key in sorted(lang.keys() | texts.keys()):
+            need(bool(texts.get(key, "").strip()) and key in lang, f"{name}: {key} is missing or unknown")
+            need(len(fills(texts.get(key, ""))) == len(fills(lang.get(key, ""))), f"{name}: {key} does not use the same values")
+            if key.startswith(("tooltip.", "mood.")):
+                need(len(texts.get(key, "")) <= 64, f"{name}: {key} is too long for a tooltip, Fabric 1.20.1 does not wrap it")
+            if name != "lang/en_us.json":
+                need("%" not in re.sub(r"%%|%(?:\d\$)?s", "", texts.get(key, "")), f"{name}: {key} has a stray percent sign")
 
     # Translations used by the code
     used = set(re.findall(r'"((?:message|tooltip|screen|starter|strain|itemGroup)\.startersdelight(?:\.[\w]+)*)"', code))

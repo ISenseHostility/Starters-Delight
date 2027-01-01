@@ -3,6 +3,7 @@
 #   tools/playtest.sh <loader> <version> [fd]     fd adds Farmer's Delight
 # For example: tools/playtest.sh fabric 26.4 fd
 # PLAYTEST_MODS="a.jar b.jar" puts other mods next to it, to see whether they get along.
+# PLAYTEST_LANGUAGE=de_de plays in another language.
 # Needs Xvfb and Java 25 in JAVA_HOME. The log ends up in <loader>/runs/<version>/playtest.log, the pictures next to it
 # in screenshots/. Deletes the old worlds, settings and pictures in that folder first.
 set -euo pipefail
@@ -12,15 +13,17 @@ loader="${1:?Which loader? fabric, forge or neoforge}"
 version="${2:?Which version? One of: $(basename -s .properties versions/*.properties | xargs)}"
 friend="${3:-}"
 if [ ! -f "versions/${version}.properties" ] || { [ -n "$friend" ] && [ "$friend" != fd ]; }; then
-    sed -n '2,4p' "$0"
+    sed -n '2,6p' "$0"
     exit 2
 fi
 
 run="${loader}/runs/${version}"
 log="${run}/playtest.log"
 mkdir -p "$run"
+rm -f "$log"  # or it finds the end of the last playthrough in there
+touch "$log"
 rm -rf "${run:?}"/{saves,config,screenshots,mods,crash-reports}
-printf '%s\n' pauseOnLostFocus:false onboardAccessibility:false tutorialStep:none skipMultiplayerWarning:true > "${run}/options.txt"
+printf '%s\n' pauseOnLostFocus:false onboardAccessibility:false tutorialStep:none skipMultiplayerWarning:true "lang:${PLAYTEST_LANGUAGE:-en_us}" > "${run}/options.txt"
 
 mkdir -p "${run}/mods"
 trap 'rm -rf "${run:?}/mods"' EXIT

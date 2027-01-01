@@ -378,6 +378,15 @@ class World:
             text += ",components:" + write_snbt({f"startersdelight:{key}": value for key, value in remembers.items()})
         return text + "}"
 
+    def put(self, spot, slot, name, count=1, **remembers):
+        """Puts an item into a container the way a player does. Furnaces need that to start cooking."""
+        name = f"startersdelight:{name}"
+        if self.old:
+            text = name + (write_snbt({"startersdelight": remembers}) if remembers else "")
+        else:
+            text = name + "[" + ",".join(f"startersdelight:{key}={write_snbt(value)}" for key, value in remembers.items()) + "]"
+        self.server.do(f"item replace block {spot} container.{slot} with {text} {count}")
+
     def remembered(self, stack):
         """What an item remembers, in the same form for every version."""
         if self.old:
@@ -427,8 +436,8 @@ class Checks:
 
 # ---------------------------------------------------------------- what has to survive a restart and an update
 
-def place_keepsakes(world, z):
-    """One of everything, some of it in a chest."""
+def place_keepsakes(world, z, new=False):
+    """One of everything, some of it in a chest. new: also what the last release did not have."""
     server = world.server
     now = {"stage": "starter", "culture": BUBBLES, "clock": 3000, "fill": 3}
     world.set(0, Y, z, JAR, {"contents": now})
@@ -441,13 +450,15 @@ def place_keepsakes(world, z):
              world.item("raw_sourdough_loaf", 3, 2, loaf=LOAF), world.item("raw_sourdough_loaf", 1, 3, loaf=LOAF, risen={}),
              world.item("sourdough_loaf", 5, 4, loaf=LOAF), world.item("sourdough_slice", 7, 5, loaf={**LOAF, "pattern": 0}),
              world.item("scoring_stencil", 1, 6, stencil=STENCIL), world.item("starter_jar", 4, 7)]
+    if new:
+        items.append(world.item("sourdough_pancakes", 3, 8, loaf={**LOAF, "pattern": 0}))
     world.set(12, Y, z, "minecraft:chest")
     server.do(f"data merge block 12 {Y} {z} {{Items:[{','.join(items)}]}}")
     server.do(f"summon {BLOB} 14.5 {Y} {z}.5 {{NoAI:1b,Tags:[\"keepsake\"],culture:{write_snbt(BUBBLES)},size:3,meals:2}}")
     time.sleep(2)  # so that every clock has started
 
 
-def check_keepsakes(checks, world, z, when):
+def check_keepsakes(checks, world, z, when, new=False):
     server = world.server
     young = {key: value for key, value in BUBBLES.items() if key != "age"}
 
@@ -474,7 +485,7 @@ def check_keepsakes(checks, world, z, when):
             (0, "starter_jar", 1, {"jar": {"stage": "starter", "fill": 3, "clock": 3000, "culture": BUBBLES}}), (1, "starter_bowl", 2, {"culture": SCOOP, "scooped_by": "Steve"}),
             (2, "raw_sourdough_loaf", 3, {"loaf": LOAF}), (3, "raw_sourdough_loaf", 1, {"loaf": LOAF, "risen": {}}), (4, "sourdough_loaf", 5, {"loaf": LOAF}),
             (5, "sourdough_slice", 7, {"loaf": {key: value for key, value in LOAF.items() if key != "pattern"}}), (6, "scoring_stencil", 1, {"stencil": STENCIL}),
-            (7, "starter_jar", 4, {})]:
+            (7, "starter_jar", 4, {}), *([(8, "sourdough_pancakes", 3, {"loaf": {key: value for key, value in LOAF.items() if key != "pattern"}})] if new else [])]:
         stack = chest.get(slot, {})
         problem = difference(world.remembered(stack), expected)
         good = stack.get("id") == f"startersdelight:{name}" and stack.get(count, 1) == amount and not problem
@@ -552,6 +563,22 @@ def check_life(checks, world):
 
 def check_blob(checks, world):
     server = world.server
+    # In cages of two blocks, with the food in the far corner: paths end in the block before that, out of reach
+    cages = {34: 1.8, 39: 1.85, 44: 1.9, 49: 1.95}
+    for x, far in cages.items():
+        server.do(f"fill {x} {Y - 1} 28 {x + 3} {Y + 2} 30 glass hollow")
+        server.do(f"summon {BLOB} {x + 1.5} {Y} 29.5 {{Tags:[\"caged{x}\"],culture:{write_snbt(BUBBLES)},size:1,meals:0}}")
+        server.do(f"summon item {x + 1 + far - 0.1} {Y} 29.5 {{Tags:[\"treat{x}\"],Item:{world.item('flour')}}}")
+
+    def waiting():
+        return [treat for treat in (server.data(f"entity @e[type=item,tag=treat{x},limit=1]") for x in cages) if treat]
+
+    # The treats count the time, so that a slow machine gets as long as a fast one
+    checks.wait("a Dough Blob does not stop right in front of its food", lambda: not waiting() or any(treat["Age"] > 400 for treat in waiting()))
+    checks.check("they all ate", not waiting() and all(server.data(f"entity @e[type={BLOB},tag=caged{x},limit=1]")["size"] == 2 for x in cages), f"{len(waiting())} did not")
+    server.run(f"kill @e[type={BLOB},x=34,y={Y - 1},z=28,dx=20,dy=3,dz=2]")
+    server.run("kill @e[type=item]")
+
     server.do(f"fill 34 {Y - 1} 18 42 {Y + 2} 26 glass hollow")
     server.do(f"fill 35 {Y + 2} 19 41 {Y + 2} 25 air")
     server.do(f"summon {BLOB} 36.5 {Y} 20.5 {{Tags:[\"eater\"],culture:{write_snbt(BUBBLES)},size:1,meals:0}}")
@@ -605,6 +632,20 @@ def check_bread(checks, world):
     checks.check("bread keeps its name and pattern", bread.get("id") == BAKED and not difference(world.remembered(bread), {"loaf": plain}), str(bread))
     flat = world.slots(38, Y, 5)
     checks.check("a loaf that has not risen does not bake", 2 not in flat and flat.get(0, {}).get("id") == RAW, str(flat))
+
+    # Leftover starter needs no rising. An heirloom scoop of Bubbles and a young one without a name.
+    old, young = {**SCOOP, "age": 100 * DAY}, {"strain": "bog"}
+    world.set(40, Y, 4, "smoker[facing=south]")
+    world.put(f"40 {Y} 4", 0, "starter_bowl", 2, culture=old, scooped_by="Steve")
+    server.do(f"item replace block 40 {Y} 4 container.1 with minecraft:coal")
+    checks.wait("leftover starter becomes pancakes", lambda: world.slots(40, Y, 4).get(2, {}).get("Count" if world.old else "count") == 2)
+    pancakes = world.slots(40, Y, 4).get(2, {})
+    expected = {"loaf": {"strain": "ember", "second_strain": "frost", "mutation": "hardy", "maturity": "heirloom", "starter_name": "Bubbles"}}
+    checks.check("pancakes remember their starter", pancakes.get("id") == "startersdelight:sourdough_pancakes" and not difference(world.remembered(pancakes), expected), str(pancakes))
+    world.put(f"40 {Y} 4", 0, "starter_bowl", culture=young)
+    time.sleep(8)
+    mixed = world.slots(40, Y, 4)
+    checks.check("pancakes of different starters do not mix", not difference(world.remembered(mixed.get(2, {})), expected) and mixed.get(0, {}).get("id") == "startersdelight:starter_bowl", str(mixed))
 
     world.set(36, Y - 1, 7, "stone")
     world.set(36, Y, 7, "comparator[facing=east]")
@@ -843,7 +884,7 @@ def test_new(checks, job, folder, start, mods, port, last, old):
         check_blob(checks, world)
         check_bread(checks, world)
         check_feeding(checks, world)
-        place_keepsakes(world, 40)
+        place_keepsakes(world, 40, new=True)
         world.server.do("save-all flush")
     session(checks, job.minecraft, folder, start, first_visit, expected=["doughBlobs must be"])
     if old_settings:
@@ -853,7 +894,7 @@ def test_new(checks, job, folder, start, mods, port, last, old):
     change_config(folder / CONFIG, hungryAfterDays=1.0, doughBlobs="false", riseDays='"soon"', mutationChance=7.5)
 
     def second_visit(world):
-        check_keepsakes(checks, world, 40, "after a restart")
+        check_keepsakes(checks, world, 40, "after a restart", new=True)
         check_settings(checks, world)
     session(checks, job.minecraft, folder, start, second_visit, expected=["must be"])
 

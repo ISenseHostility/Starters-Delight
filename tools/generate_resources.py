@@ -14,6 +14,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from translations import LANGUAGES
+
 COMMON = Path(__file__).resolve().parent.parent / "common/src"
 MOD = "startersdelight"
 MOODS = ["water", "batter", "happy", "hungry", "sour", "asleep"]  # order of JarContents.Mood after EMPTY
@@ -282,6 +284,43 @@ def textures():
         "................",
         "................",
     ], {"w": (251, 238, 210), "h": (224, 201, 158)}), "item/sourdough_slice_crumb")
+    # The pancakes take the color of the strain, the bowl in front and the butter on top do not.
+    save(draw([
+        "................",
+        "....hhhhhhhh....",
+        "...hccccccccm...",
+        "..mccccccccccd..",
+        "..ddmmmmmmmmdd..",
+        "..lllllllllllm..",
+        "..ddmmmmmmmmdd..",
+        "..lllllllllllm..",
+        "...dmmmmmmmdd...",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"h": (255, 222, 170), "c": (246, 200, 140), "m": (212, 150, 92), "d": (150, 94, 52), "l": (255, 240, 208)}), "item/sourdough_pancakes")
+    save(draw([
+        "......yyy.......",
+        "......yyyu......",
+        ".......uuu......",
+        "................",
+        "................",
+        "................",
+        "..o..........o..",
+        ".oh..........ho.",
+        ".ohh........hbo.",
+        ".obhhhhhhhhhbdo.",
+        "..obbbbbbbbbdo..",
+        "..obbbbbbbbddo..",
+        "...odbbbbbddo...",
+        "....odddddoo....",
+        ".....oooooo.....",
+        "................",
+    ], {**bowl, "y": (255, 232, 132), "u": (236, 196, 88)}), "item/sourdough_pancakes_bowl")
     sheet = [
         "................",
         "..oooooooooooo..",
@@ -524,6 +563,7 @@ def flat_items():
     item_model("flour", flat("flour"))
     item_model("starter_bowl", flat("starter_bowl", "starter_bowl_contents"), tints=[None, "bowl"])
     item_model("sourdough_slice", flat("sourdough_slice", "sourdough_slice_crumb"), tints=["loaf"])
+    item_model("sourdough_pancakes", flat("sourdough_pancakes", "sourdough_pancakes_bowl"), tints=["loaf"])
     asset("models/item/scoring_stencil_filled", flat("scoring_stencil_filled"))
     item_model("scoring_stencil", flat("scoring_stencil"), "filled", [(1, "scoring_stencil_filled")], property_type=has("stencil"))
     # Spawn eggs have a picture of their own since Minecraft 1.21.5
@@ -586,10 +626,11 @@ def recipes(target):
     for count in range(1, 5):
         shapeless(f"raw_sourdough_loaf_{count}", f"{MOD}:raw_sourdough_loaf", f"{MOD}:starter_bowl", *[f"#{MOD}:loaf_dough"] * count,
                   count=count, type=f"{MOD}:levain", group="raw_sourdough_loaf")
-    for method, time in {"smelting": 200, "smoking": 100, "campfire": 600}.items():
-        data(target, "recipe", f"sourdough_loaf_{method}", {
-            "type": f"{MOD}:loaf_{method}", "category": "food", "ingredient": ingredient(f"{MOD}:raw_sourdough_loaf"),
-            "result": f"{MOD}:sourdough_loaf" if before_components else result(f"{MOD}:sourdough_loaf"), "experience": 0.35, "cookingtime": time})
+    for dough, baked in {"raw_sourdough_loaf": "sourdough_loaf", "starter_bowl": "sourdough_pancakes"}.items():
+        for method, time in {"smelting": 200, "smoking": 100, "campfire": 600}.items():
+            data(target, "recipe", f"{baked}_{method}", {
+                "type": f"{MOD}:loaf_{method}", "category": "food", "ingredient": ingredient(f"{MOD}:{dough}"),
+                "result": f"{MOD}:{baked}" if before_components else result(f"{MOD}:{baked}"), "experience": 0.35, "cookingtime": time})
 
 
 def holding(target, item):
@@ -611,6 +652,7 @@ def recipe_unlocks(target):
     unlock("flour", f"#{MOD}:wheat", "flour")
     unlock("starter_jar", f"{MOD}:flour", "starter_jar")
     unlock("raw_sourdough_loaf", f"{MOD}:starter_bowl", *[f"raw_sourdough_loaf_{count}" for count in range(1, 5)])
+    unlock("sourdough_pancakes", f"{MOD}:starter_bowl", *[f"sourdough_pancakes_{m}" for m in ("smelting", "smoking", "campfire")])
     unlock("sourdough_loaf", f"{MOD}:raw_sourdough_loaf", "scoring_stencil", *[f"sourdough_loaf_{m}" for m in ("smelting", "smoking", "campfire")])
 
 
@@ -711,6 +753,7 @@ def advancements(target):
     advancement("starter_jar", f"{MOD}:starter_jar", "root")
     advancement("starter_bowl", f"{MOD}:starter_bowl", "starter_jar")
     advancement("sourdough_loaf", f"{MOD}:sourdough_loaf", "starter_bowl")
+    advancement("sourdough_pancakes", f"{MOD}:sourdough_pancakes", "starter_bowl")
     advancement("scoring_stencil", f"{MOD}:scoring_stencil", "sourdough_loaf")
     advancement("merged_starters", f"{MOD}:starter_bowl", "starter_bowl", "merged_starters")
     advancement("starter_mutated", "minecraft:experience_bottle", "merged_starters", "starter_mutated", hidden=True)
@@ -725,6 +768,7 @@ LANG = {
     "item.startersdelight.dough_blob_spawn_egg": "Dough Blob Spawn Egg",
     "entity.startersdelight.dough_blob": "Dough Blob",
     "item.startersdelight.sourdough_slice": "Slice of Sourdough",
+    "item.startersdelight.sourdough_pancakes": "Sourdough Pancakes",
     "item.startersdelight.scoring_stencil": "Scoring Stencil",
     "block.startersdelight.starter_jar": "Starter Jar",
     "block.startersdelight.raw_sourdough_loaf": "Raw Sourdough Loaf",
@@ -769,9 +813,11 @@ LANG = {
     "tooltip.startersdelight.mutation": "%s: %s",
     "tooltip.startersdelight.second_trait": "%s (half as strong)",
     "tooltip.startersdelight.scooped_by": "Scooped by %s",
-    "tooltip.startersdelight.bowl_hint": "Craft with flour or dough, start a new jar, or stir into another starter",
+    "tooltip.startersdelight.bowl_hint": "Craft with flour or dough, or bake into pancakes",
+    "tooltip.startersdelight.bowl_hint_more": "Start a new jar, or stir into another starter",
     "tooltip.startersdelight.made_with": "Made with %s",
     "tooltip.startersdelight.loaf_strain": "%s %s sourdough",
+    "tooltip.startersdelight.half_strength": "Half as strong as bread",
     "tooltip.startersdelight.risen": "Risen and ready to bake",
     "tooltip.startersdelight.not_risen": "Put it down and let it rise",
     "tooltip.startersdelight.stencil_blank": "Use on a carved loaf to copy its pattern",
@@ -828,6 +874,8 @@ LANG = {
     "advancements.startersdelight.starter_bowl.description": "Take a scoop from a living starter with a bowl",
     "advancements.startersdelight.sourdough_loaf.title": "Worth the Wait",
     "advancements.startersdelight.sourdough_loaf.description": "Let a loaf rise, then bake it",
+    "advancements.startersdelight.sourdough_pancakes.title": "Nothing Goes to Waste",
+    "advancements.startersdelight.sourdough_pancakes.description": "Bake a leftover scoop of starter into pancakes",
     "advancements.startersdelight.scoring_stencil.title": "Signature Loaf",
     "advancements.startersdelight.scoring_stencil.description": "Make a stencil to carve every loaf the same way",
 }
@@ -846,4 +894,6 @@ if __name__ == "__main__":
         dispensing(version)
         advancements(version)
     asset("lang/en_us", LANG)
+    for language, texts in LANGUAGES.items():
+        asset(f"lang/{language}", {key: texts[key] for key in LANG})
     write_everything()

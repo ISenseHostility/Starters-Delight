@@ -353,11 +353,16 @@ public final class Playtest {
         step(5, "light the fires", () -> server((level, player) -> {
             clearItems(level);
             level.setBlockAndUpdate(CAMPFIRE, Blocks.CAMPFIRE.defaultBlockState());
+            // Campfires throw their food anywhere. Keep it away from the player, who would pick it up.
+            for (BlockPos pos : BlockPos.betweenClosed(-7, Y - 1, 10, 3, Y + 3, 10)) level.setBlockAndUpdate(pos, Blocks.BARRIER.defaultBlockState());
             if (withFarmersDelight()) command(level, "setblock -2 " + Y + " 11 farmersdelight:stove[lit=true]");
         }));
         // This takes 30 seconds, so start now and look again at the end.
         useWith("risen loaf on the campfire", raw(CINDER, true), CAMPFIRE);
         expect("the campfire takes it", (level, player) -> player.getMainHandItem().isEmpty() && level.isEmptyBlock(CAMPFIRE.above()));
+        ItemStack leftover = ModItemData.CULTURE.on(ModItems.STARTER_BOWL.get(), Culture.of(Strain.EMBER, 100).withName("Cinder"));
+        useWith("leftover starter on the campfire", leftover, CAMPFIRE);
+        expect("the campfire takes a scoop", (level, player) -> player.getMainHandItem().isEmpty());
         if (withFarmersDelight()) {
             useWith("flat loaf on stove", raw(CINDER, false), STOVE);
             // The stove does not cook it, so it is put down on top instead, where the heat helps it rise.
@@ -365,6 +370,8 @@ public final class Playtest {
             step(5, "clear the stove", () -> server((level, player) -> level.removeBlock(STOVE.above(), false)));
             useWith("risen loaf on stove", raw(CINDER, true), STOVE);
             expect("stove takes a risen loaf", (level, player) -> player.getMainHandItem().isEmpty() && level.isEmptyBlock(STOVE.above()));
+            useWith("leftover starter on the stove", leftover, STOVE);
+            expect("the stove takes a scoop", (level, player) -> player.getMainHandItem().isEmpty());
             craft("a loaf with wheat dough", raw(TRAVELLER.toLoaf(), false),
                     ModItemData.CULTURE.on(ModItems.STARTER_BOWL.get(), TRAVELLER), new ItemStack(item("farmersdelight:wheat_dough")));
         }
@@ -415,6 +422,15 @@ public final class Playtest {
         expect("different loaves do not mix", (level, player) -> furnace(level).getItem(2).getCount() == 2
                 && ModItemData.LOAF.get(furnace(level).getItem(2)).starterName().equals("Bubbles") && furnace(level).getItem(0).getCount() == 1);
         step(5, "place bread", () -> click(LOAF.below()));
+        step(5, "bake leftovers", () -> server((level, player) -> {
+            ItemStack scoops = leftover.copy();
+            scoops.setCount(2);
+            furnace(level).setItem(2, ItemStack.EMPTY);
+            furnace(level).setItem(0, scoops);
+        }));
+        waitFor("wait for the pancakes", 1200, (level, player) -> furnace(level).getItem(2).getCount() == 2);
+        expect("a furnace turns scoops into pancakes", (level, player) -> furnace(level).getItem(2).is(ModItems.SOURDOUGH_PANCAKES.get())
+                && furnace(level).getItem(2).getCount() == 2 && CINDER.withPattern(0L).equals(ModItemData.LOAF.get(furnace(level).getItem(2))));
     }
 
     private static void planEating() {
@@ -454,10 +470,34 @@ public final class Playtest {
             check(duration(player, "minecraft.fire_resistance") == 360, "second strain: " + player.getActiveEffects());
             check(effect(player, "startersdelight.frostproof") != null, "main strain: " + player.getActiveEffects());
         }));
+        step(5, "check: eat pancakes", () -> server((level, player) -> {
+            player.removeAllEffects();
+            player.getInventory().clearContent();
+            player.getFoodData().setFoodLevel(8);
+            ItemStack two = ModItemData.LOAF.on(ModItems.SOURDOUGH_PANCAKES.get(), CINDER.withPattern(0L));
+            two.setCount(2);
+            ItemStack one = two.finishUsingItem(level, player);
+            check(duration(player, "minecraft.fire_resistance") == 240, "pancakes work half as strong: " + player.getActiveEffects());
+            check(one.is(ModItems.SOURDOUGH_PANCAKES.get()) && one.getCount() == 1 && find(level, player, Items.BOWL).getCount() == 1, "the bowl of the first: " + one);
+            check(player.getFoodData().getFoodLevel() == 13, "food level " + player.getFoodData().getFoodLevel());
+            ItemStack none = one.finishUsingItem(level, player);
+            check(none.is(Items.BOWL) && none.getCount() == 1, "the bowl of the last: " + none);
+
+            for (int slot = 0; slot < 36; slot++) player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+            two.setCount(2);
+            two.finishUsingItem(level, player);
+            List<ItemEntity> bowls = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(4), item -> item.getItem().is(Items.BOWL));
+            check(bowls.size() == 1, "without room, the bowl falls on the ground: " + bowls);
+            bowls.forEach(ItemEntity::discard);
+            player.getInventory().clearContent();
+        }));
         int baked = withFarmersDelight() ? 2 : 1;
-        waitFor("wait for the campfire", 1000, (level, player) -> cinders(level).size() == baked);
-        expect("the campfire" + (baked == 2 ? " and the stove" : "") + " baked a loaf", (level, player) -> cinders(level).size() == baked
+        waitFor("wait for the campfire", 1000, (level, player) -> count(cinders(level)) == baked);
+        expect("the campfire" + (baked == 2 ? " and the stove" : "") + " baked a loaf", (level, player) -> count(cinders(level)) == baked
                 && cinders(level).stream().allMatch(item -> CINDER.equals(ModItemData.LOAF.get(item.getItem()))));
+        waitFor("wait for the pancakes", 1000, (level, player) -> count(pancakes(level)) == baked);
+        expect("the campfire" + (baked == 2 ? " and the stove" : "") + " baked pancakes", (level, player) -> count(pancakes(level)) == baked
+                && pancakes(level).stream().allMatch(item -> CINDER.withPattern(0L).equals(ModItemData.LOAF.get(item.getItem()))));
     }
 
     private static void planInventory(Minecraft mc) {
@@ -481,11 +521,12 @@ public final class Playtest {
             player.getInventory().setItem(18, new ItemStack(ModItems.STARTER_JAR.get()));
             player.getInventory().setItem(19, raw(LoafData.DEFAULT, true));
             player.getInventory().setItem(20, new ItemStack(ModItems.DOUGH_BLOB_SPAWN_EGG.get()));
+            player.getInventory().setItem(22, ModItemData.LOAF.on(ModItems.SOURDOUGH_PANCAKES.get(), LoafData.of(Strain.EMBER, Maturity.OLD, "Cinder", 0L)));
             player.getInventory().setItem(21, ModItemData.STENCIL.on(ModItems.SCORING_STENCIL.get(), ScorePattern.PRESETS[2]));
         }));
         // By then all messages about new recipes are gone.
         step(120, "open inventory", () -> PlaytestMc.openScreen(mc, new InventoryScreen(mc.player)));
-        for (Map.Entry<Integer, String> tooltip : List.of(Map.entry(0, "6_jar_tooltip"), Map.entry(1, "7_bread_tooltip"), Map.entry(5, "8_bowl_tooltip"))) {
+        for (Map.Entry<Integer, String> tooltip : List.of(Map.entry(0, "6_jar_tooltip"), Map.entry(1, "7_bread_tooltip"), Map.entry(5, "8_bowl_tooltip"), Map.entry(13, "9_pancakes_tooltip"))) {
             step(5, "hover " + tooltip.getValue(), () -> hover(mc, tooltip.getKey()));
             shot(10, tooltip.getValue());
         }
@@ -507,10 +548,12 @@ public final class Playtest {
             spawnBlob(level, 3003.5, Y, 11.5, TRAVELLER, 3, 1, "NoAI:1b");
         }));
         step(20, "go home", () -> server((level, player) -> command(level, "tp @p 0.5 -50 0.5")));
-        waitFor("until it is unloaded", 2400, (level, player) -> !level.isLoaded(FAR));
-        expect("the land is unloaded", (level, player) -> !level.isLoaded(FAR));
+        waitFor("until it is unloaded", 2400, (level, player) -> !level.isLoaded(FAR) && farBlobs(level).isEmpty());
+        expect("the land is unloaded", (level, player) -> !level.isLoaded(FAR) && farBlobs(level).isEmpty());
         step(20, "go back", () -> server((level, player) -> command(level, "tp @p 3000.5 -50 0.5")));
-        waitFor("load it again", 600, (level, player) -> level.isLoaded(FAR) && !farBlobs(level).isEmpty());
+        // Land can disappear once more right after a teleport, until the game knows that the player stays
+        waitFor("stay a while", 100);
+        waitFor("load it again", 1200, (level, player) -> level.isLoaded(FAR) && !farBlobs(level).isEmpty());
         expect("everything survived saving and loading", (level, player) -> {
             JarContents contents = jar(level, FAR).contents();
             check(contents.culture().orElseThrow().name().equals("Traveller") && contents.culture().orElseThrow().genes().equals(TRAVELLER.genes()), "jar: " + contents);
@@ -610,7 +653,14 @@ public final class Playtest {
     }
 
     private static void look(double x, double y, double z, float yaw, float pitch) {
-        step(5, "move camera", () -> server((level, player) -> command(level, "tp @p " + x + " " + y + " " + z + " " + yaw + " " + pitch)));
+        String command = "tp @p " + x + " " + y + " " + z + " " + yaw + " " + pitch;
+        // Flying ends on the ground, so start again in the air and go back to where that was.
+        step(5, "move camera", () -> server((level, player) -> {
+            command(level, command);
+            player.getAbilities().flying = player.getAbilities().mayfly;
+            player.onUpdateAbilities();
+        }));
+        step(5, "hold camera", () -> server((level, player) -> command(level, command)));
     }
 
     /** Puts an item into the main hand and right-clicks a block with it, through the normal client code. */
@@ -659,6 +709,7 @@ public final class Playtest {
                 LOGGER.info("time {}, player at {}", level.getGameTime(), player.position());
                 for (Entity entity : level.getEntities((Entity) null, new AABB(JAR).inflate(24))) {
                     LOGGER.info("{} at {}, on ground {}, age {}, ticking chunk {}", entity, entity.position(), entity.onGround(), entity.tickCount, level.isPositionEntityTicking(entity.blockPosition()));
+                    if (entity instanceof ItemEntity item) LOGGER.info("    that is {}", item.getItem());
                 }
                 throw problem;
             }
@@ -676,10 +727,10 @@ public final class Playtest {
                 .filter(button -> button.getMessage().getString().equals(Component.translatable(key).getString())).findFirst().orElseThrow());
     }
 
-    private static void hover(Minecraft mc, int column) {
+    private static void hover(Minecraft mc, int slot) {
         double scale = mc.getWindow().getGuiScale();
-        double x = ((mc.getWindow().getGuiScaledWidth() - 176) / 2.0 + 16 + 18 * column) * scale;
-        double y = ((mc.getWindow().getGuiScaledHeight() - 166) / 2.0 + 92) * scale;
+        double x = ((mc.getWindow().getGuiScaledWidth() - 176) / 2.0 + 16 + 18 * (slot % 9)) * scale;
+        double y = ((mc.getWindow().getGuiScaledHeight() - 166) / 2.0 + 92 + 18 * (slot / 9)) * scale;
         // The virtual display has no real mouse, so tell the game directly.
         try {
             for (Map.Entry<String, Double> entry : Map.of("xpos", x, "ypos", y).entrySet()) {
@@ -751,6 +802,15 @@ public final class Playtest {
 
     private static List<ItemEntity> cinders(ServerLevel level) {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(CAMPFIRE).inflate(5), item -> item.getItem().is(ModItems.SOURDOUGH_LOAF.get()));
+    }
+
+    /** Equal items that lie close to each other become one stack, so count what is in them. */
+    private static int count(List<ItemEntity> items) {
+        return items.stream().mapToInt(item -> item.getItem().getCount()).sum();
+    }
+
+    private static List<ItemEntity> pancakes(ServerLevel level) {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(CAMPFIRE).inflate(5), item -> item.getItem().is(ModItems.SOURDOUGH_PANCAKES.get()));
     }
 
     private static Mood mood(ServerLevel level) {
