@@ -43,7 +43,7 @@ const badges = [
   ['lts', 'lts', {}],
 ];
 
-const items = ['flour', 'starter_jar', 'starter_bowl', 'raw_loaf', 'loaf', 'slice', 'scoring_stencil', 'dough_blob'];
+const items = ['flour', 'starter_jar', 'starter_bowl', 'raw_loaf', 'loaf', 'slice', 'pancakes', 'scoring_stencil', 'dough_blob'];
 
 const jobs = [
   { page: 'icon.html', query: { scale: 16 }, out: 'icon.gif' },

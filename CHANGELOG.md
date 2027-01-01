@@ -2,6 +2,14 @@
 
 ---
 
+## 0.6.0
+
+- 🤝 The server and all players have to update together.
+- 🥞 Sourdough Pancakes, for when your jar is full and you have a scoop to spare. Put a Bowl of Starter in a furnace or smoker, or on a campfire. No dough, no rising, and you get the bowl back when you've eaten them.
+- 🧈 Pancakes remember their starter, just like bread. They do what its bread does, but half as strong.
+- 👣 Dough Blobs no longer stop right in front of their food and stare at it. Now they take the last hop.
+- 🗣️ The mod now speaks German, Spanish, French, Dutch and Brazilian Portuguese.
+
 ## 0.5.0
 
 - 🤝 The server and all players have to update together.

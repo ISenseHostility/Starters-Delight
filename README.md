@@ -41,9 +41,11 @@ It works on its own, and it's right at home next to [Farmer's Delight](https://w
 - **🍞 Bread you put on the table:** four slices per loaf, eaten one by one. A comparator can tell how much is left.
 - **🔔 An alarm for the hungry:** a comparator next to a jar tells your redstone when it wants food.
 - **🌾 Dinner is served:** hoppers, droppers and dispensers with flour feed a jar while you're busy.
+- **🥞 Nothing goes to waste:** bake a leftover scoop into pancakes, with half the effect of bread and no rising at all.
 - **🏆 It gets better with age:** starters grow from young to mature, old and heirloom, and their bread gets stronger each time.
 - **👣 Dough Blobs:** starve a starter for nine days and it walks off. You can win it back.
 - **⚙️ Configurable:** every waiting time, the chance of a mutation, and whether starters can escape at all.
+- **🗣️ In your language:** English, German, Spanish, French, Dutch and Brazilian Portuguese.
 
 <a name="your-first-loaf"></a>
 <img src="branding/headers/first-loaf.gif" alt="Your first loaf" width="100%">
@@ -79,6 +81,8 @@ It works on its own, and it's right at home next to [Farmer's Delight](https://w
 
 Bread gets stronger as the starter ages: at **7 days** (Mature), **30 days** (Old) and **100 days** (Heirloom). An heirloom's effects last three times as long as a young one's. A sour starter doesn't age.
 
+No time for bread? Bake the scoop itself into **Sourdough Pancakes**. They do the same as a slice, but half as strong.
+
 ### 🧬 Merging starters
 
 Use a scoop of one starter on another. The first click tells you what will happen, the second one does it.
@@ -110,6 +114,7 @@ After nine days without food, a starter climbs out of its jar and becomes a **Do
 | <img src="branding/items/raw_loaf.png" alt="" width="36" height="36"> **Raw Sourdough Loaf** ×1 to ×4 | Bowl of Starter + 1 to 4 Flour or Wheat Dough |
 | <img src="branding/items/loaf.png" alt="" width="36" height="36"> **Sourdough Loaf** | Bake a risen Raw Sourdough Loaf |
 | <img src="branding/items/slice.png" alt="" width="36" height="36"> **Slice of Sourdough** ×4 | Use shears or a knife on a Sourdough Loaf |
+| <img src="branding/items/pancakes.png" alt="" width="36" height="36"> **Sourdough Pancakes** | Bake a Bowl of Starter in a furnace, smoker or campfire. You get the bowl back when you eat them. |
 | <img src="branding/items/scoring_stencil.png" alt="" width="36" height="36"> **Scoring Stencil** | Paper + Honeycomb. Use it on a carved loaf to copy the pattern, then on other risen loaves. |
 
 <a name="installation"></a>
@@ -153,7 +158,7 @@ The settings are in `config/startersdelight-common.toml`. Restart the game or th
 <a name="compatibility"></a>
 <img src="branding/headers/compatibility.gif" alt="Compatibility" width="100%">
 
-**Farmer's Delight** is optional. If you have it, its knives carve and slice, its wheat dough makes loaves, its canvas makes jars, its stove bakes and warms your bread, and Meadow bread gives you its Nourishment.
+**Farmer's Delight** is optional. If you have it, its knives carve and slice, its wheat dough makes loaves, its canvas makes jars, its stove bakes your bread and pancakes and keeps rising loaves warm, and Meadow bread gives you its Nourishment.
 
 | Minecraft | Fabric | Forge | NeoForge |
 | --- | :-: | :-: | :-: |
@@ -229,7 +234,7 @@ You need Java 25. Gradle downloads the older versions it needs by itself.
 Add `-Pwith_farmersdelight` to play with Farmer's Delight where it exists, or `-Pplaytest` to watch the game play through the whole mod by itself.
 
 - `common/` is the mod itself, and `fabric/`, `forge/` and `neoforge/` connect it to the loaders. Code for some versions only is in folders next to `src/main`, listed in `versions/*.properties`.
-- `tools/generate_resources.py` writes the textures, models, recipes and translations, and `tools/check_resources.py` looks for missing ones.
+- `tools/generate_resources.py` writes the textures, models, recipes and translations, and `tools/check_resources.py` looks for missing ones. Languages other than English are in `tools/translations.py`.
 - `tools/playtest.sh` runs that playthrough without a screen, `tools/test_jars.py` checks the jars on real servers, and `tools/test_multiplayer.py` lets two players join one.
 - `branding/` draws every picture on this page: `cd branding && npm install && npm run render`.
 
