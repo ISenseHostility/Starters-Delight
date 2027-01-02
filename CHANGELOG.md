@@ -2,6 +2,13 @@
 
 ---
 
+## 0.7.0
+
+- 🔪 Slice bread on the Cutting Board of Farmer's Delight. Put a Sourdough Loaf on the board and use a knife on it. You get four slices at once, and they still know their starter. For every version that has Farmer's Delight.
+- 💥 Creepers can no longer destroy your starter. A Starter Jar that gets blown up always drops now, with everything in it. Before, most of them were lost.
+- 🌋 On Minecraft 1.20.1, 1.21.1, 26.1 and 26.2, lava no longer flows into a Starter Jar and burns it, starter and all. Water no longer washes it away either. Minecraft 26.3 and 26.4 never had this problem.
+- 📖 The recipe viewer EMI now explains what has no recipe: how to catch, feed, share and merge starters, and how to raise, carve and slice bread. EMI only exists for Minecraft 1.20.1 and 1.21.1.
+
 ## 0.6.0
 
 - 🤝 The server and all players have to update together.

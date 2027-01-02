@@ -102,6 +102,7 @@ After nine days without food, a starter climbs out of its jar and becomes a **Do
 - **You can win it back:** three meals calm it down. Then use an empty Starter Jar on it to bring it home.
 - **It's still the same starter:** it keeps its strains, age, name and family. If it dies, it leaves a scoop of itself, so you can start it again.
 - **You can keep it in:** a solid block on every side of the jar does it, and so does ice. Jars in your inventory are safe too.
+- **Accidents happen:** a jar that gets blown up always drops with the starter still in it, and lava and water flow around it.
 
 <a name="recipes"></a>
 <img src="branding/headers/recipes.gif" alt="Recipes" width="100%">
@@ -113,7 +114,7 @@ After nine days without food, a starter climbs out of its jar and becomes a **Do
 | <img src="branding/items/starter_bowl.png" alt="" width="36" height="36"> **Bowl of Starter** | Use an empty Bowl on a jar with a happy starter |
 | <img src="branding/items/raw_loaf.png" alt="" width="36" height="36"> **Raw Sourdough Loaf** ×1 to ×4 | Bowl of Starter + 1 to 4 Flour or Wheat Dough |
 | <img src="branding/items/loaf.png" alt="" width="36" height="36"> **Sourdough Loaf** | Bake a risen Raw Sourdough Loaf |
-| <img src="branding/items/slice.png" alt="" width="36" height="36"> **Slice of Sourdough** ×4 | Use shears or a knife on a Sourdough Loaf |
+| <img src="branding/items/slice.png" alt="" width="36" height="36"> **Slice of Sourdough** ×4 | Use shears or a knife on a Sourdough Loaf. With Farmer's Delight, also on a loaf on a Cutting Board. |
 | <img src="branding/items/pancakes.png" alt="" width="36" height="36"> **Sourdough Pancakes** | Bake a Bowl of Starter in a furnace, smoker or campfire. You get the bowl back when you eat them. |
 | <img src="branding/items/scoring_stencil.png" alt="" width="36" height="36"> **Scoring Stencil** | Paper + Honeycomb. Use it on a carved loaf to copy the pattern, then on other risen loaves. |
 
@@ -158,7 +159,7 @@ The settings are in `config/startersdelight-common.toml`. Restart the game or th
 <a name="compatibility"></a>
 <img src="branding/headers/compatibility.gif" alt="Compatibility" width="100%">
 
-**Farmer's Delight** is optional. If you have it, its knives carve and slice, its wheat dough makes loaves, its canvas makes jars, its stove bakes your bread and pancakes and keeps rising loaves warm, and Meadow bread gives you its Nourishment.
+**Farmer's Delight** is optional. If you have it, its knives carve and slice, its Cutting Board slices whole loaves, its wheat dough makes loaves, its canvas makes jars, its stove bakes your bread and pancakes and keeps rising loaves warm, and Meadow bread gives you its Nourishment.
 
 | Minecraft | Fabric | Forge | NeoForge |
 | --- | :-: | :-: | :-: |
@@ -167,6 +168,8 @@ The settings are in `config/startersdelight-common.toml`. Restart the game or th
 | **1.20.1** | [Refabricated](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-refabricated) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) | [Farmer's Delight](https://www.curseforge.com/minecraft/mc-mods/farmers-delight) |
 
 *Not available* means that Farmer's Delight itself doesn't exist for that version yet. Starter's Delight still works there. Flour, dough and knives from other mods work too, as long as they use the common tags.
+
+**EMI** is optional too. On Minecraft 1.21.1 and 1.20.1, this recipe viewer also explains what has no recipe: how to catch, feed, share and merge starters, and how to raise, carve and slice bread.
 
 <a name="faq"></a>
 <img src="branding/headers/faq.gif" alt="FAQ" width="100%">
