@@ -83,6 +83,7 @@ public final class Playtest {
     private static final BlockPos STOVE = new BlockPos(-2, Y, 11);
     private static final BlockPos SECOND_LOAF = new BlockPos(2, Y, 11);
     private static final BlockPos CAMPFIRE = new BlockPos(-3, Y, 11);
+    private static final BlockPos BOARD = new BlockPos(3, Y, 11);
     /** So far away that it is unloaded, saved and loaded again when the player leaves and comes back. */
     private static final BlockPos FAR = new BlockPos(3000, Y, 11);
     private static final LoafData CINDER = LoafData.of(Strain.EMBER, Maturity.HEIRLOOM, "Cinder", ScorePattern.PRESETS[3]);
@@ -96,6 +97,7 @@ public final class Playtest {
     private static long waitingSince;
     private static int failures;
     private static int passed;
+    private static int onBoard;
     private static boolean started;
     private static boolean finished;
 
@@ -127,6 +129,7 @@ public final class Playtest {
             planBaking(mc);
             planEating();
             planInventory(mc);
+            if (withEmi()) planGuide(mc);
             planJourney();
             step(20, "finish", () -> {
                 LOGGER.info("FINISHED: {} checks passed, {} failures", passed, failures);
@@ -453,6 +456,8 @@ public final class Playtest {
                     && ModItemData.LOAF.get(drops.get(0)).starterName().equals("Bubbles");
         });
 
+        if (withFarmersDelight()) planCuttingBoard();
+
         step(5, "check: eat other strains", () -> server((level, player) -> {
             command(level, "effect give @p minecraft:weakness 50 1");
             command(level, "effect give @p minecraft:haste 50");
@@ -498,6 +503,61 @@ public final class Playtest {
         waitFor("wait for the pancakes", 1000, (level, player) -> count(pancakes(level)) == baked);
         expect("the campfire" + (baked == 2 ? " and the stove" : "") + " baked pancakes", (level, player) -> count(pancakes(level)) == baked
                 && pancakes(level).stream().allMatch(item -> CINDER.withPattern(0L).equals(ModItemData.LOAF.get(item.getItem()))));
+    }
+
+    private static void planCuttingBoard() {
+        step(5, "put a cutting board down", () -> server((level, player) -> {
+            level.setBlockAndUpdate(BOARD.below(), Blocks.SPRUCE_PLANKS.defaultBlockState());
+            command(level, "setblock " + BOARD.getX() + " " + Y + " " + BOARD.getZ() + " farmersdelight:cutting_board");
+        }));
+        ItemStack loaves = ModItemData.LOAF.on(ModItems.SOURDOUGH_LOAF.get(), CINDER);
+        loaves.setCount(2);
+        useWith("put bread on the board", loaves, BOARD);
+        expect("the board takes bread", (level, player) -> {
+            onBoard = 2 - player.getMainHandItem().getCount(); // Older boards only hold one
+            return onBoard > 0;
+        });
+        look(3.5, Y + 0.2, 9.4, 0, 40);
+        shot(20, "5_cutting_board");
+        look(0.5, Y + 0.2, 9.2, 0, 25);
+        useWith("slice it", carvingTool(), BOARD);
+        expect("a loaf on the board becomes four slices", (level, player) -> player.getMainHandItem().getDamageValue() == 1 && count(cinderSlices(level)) == 4);
+        step(5, "slice the rest", () -> {
+            if (onBoard > 1) click(BOARD); // An empty board would take the knife
+        });
+        expect("every loaf gives four slices that know their starter", (level, player) -> {
+            List<ItemEntity> slices = cinderSlices(level);
+            boolean good = count(slices) == 4 * onBoard && player.getMainHandItem().getDamageValue() == onBoard
+                    && slices.stream().allMatch(item -> CINDER.withPattern(0L).equals(ModItemData.LOAF.get(item.getItem())));
+            slices.forEach(ItemEntity::discard);
+            level.removeBlock(BOARD, false);
+            return good;
+        });
+    }
+
+    /** The pages in the recipe viewer EMI, if the game runs with it. */
+    private static void planGuide(Minecraft mc) {
+        step(5, "open the inventory for EMI", () -> PlaytestMc.openScreen(mc, new InventoryScreen(mc.player)));
+        for (String page : List.of("starter_jar", "starter_bowl", "raw_sourdough_loaf", "sourdough_slice", "scoring_stencil")) {
+            step(20, "check: EMI explains " + page, () -> {
+                try {
+                    Class<?> api = Class.forName("dev.emi.emi.api.EmiApi");
+                    Object manager = api.getMethod("getRecipeManager").invoke(null);
+                    Class<?> type = Class.forName("dev.emi.emi.api.recipe.EmiRecipe");
+                    for (Object recipe : (List<?>) Class.forName("dev.emi.emi.api.recipe.EmiRecipeManager").getMethod("getRecipes").invoke(manager)) {
+                        if (!String.valueOf(type.getMethod("getId").invoke(recipe)).contains("startersdelight/" + page)) continue;
+                        api.getMethod("displayRecipe", type).invoke(null, recipe);
+                        check(true, page);
+                        return;
+                    }
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                check(false, "no page about " + page);
+            });
+            shot(20, "10_emi_" + page);
+        }
+        step(5, "close EMI", () -> mc.player.closeContainer());
     }
 
     private static void planInventory(Minecraft mc) {
@@ -745,6 +805,15 @@ public final class Playtest {
 
     // ------------------------------------------------------------ things to look at
 
+    private static boolean withEmi() {
+        try {
+            Class.forName("dev.emi.emi.api.EmiApi", false, Playtest.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
     private static boolean withFarmersDelight() {
         return item("farmersdelight:wheat_dough") != null;
     }
@@ -811,6 +880,11 @@ public final class Playtest {
 
     private static List<ItemEntity> pancakes(ServerLevel level) {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(CAMPFIRE).inflate(5), item -> item.getItem().is(ModItems.SOURDOUGH_PANCAKES.get()));
+    }
+
+    private static List<ItemEntity> cinderSlices(ServerLevel level) {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(BOARD).inflate(5), item -> item.getItem().is(ModItems.SOURDOUGH_SLICE.get())
+                && ModItemData.LOAF.getOr(item.getItem(), LoafData.DEFAULT).starterName().equals("Cinder"));
     }
 
     private static Mood mood(ServerLevel level) {

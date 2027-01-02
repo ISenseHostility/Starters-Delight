@@ -115,5 +115,12 @@
   "advancements.startersdelight.sourdough_pancakes.title": "Nothing Goes to Waste",
   "advancements.startersdelight.sourdough_pancakes.description": "Bake a leftover scoop of starter into pancakes",
   "advancements.startersdelight.scoring_stencil.title": "Signature Loaf",
-  "advancements.startersdelight.scoring_stencil.description": "Make a stencil to carve every loaf the same way"
+  "advancements.startersdelight.scoring_stencil.description": "Make a stencil to carve every loaf the same way",
+  "guide.startersdelight.catch": "Add water, then flour, and leave the jar where it is. After a while, wild yeast moves in. The place decides which strain you get: Frost in snowy biomes, Bog in swamps, Ember in the Nether, and Meadow everywhere else.",
+  "guide.startersdelight.feed": "Feed it flour when it gets hungry. A sour starter needs 3 flour at once. If it gets nothing for too long, it climbs out of the jar. Next to ice it falls asleep and doesn't get hungry.",
+  "guide.startersdelight.blob": "Has it already run away? Drop some flour, wheat or bread. After three meals it is calm, and you can catch it with an empty jar.",
+  "guide.startersdelight.share": "Use an empty bowl on a jar with a happy starter to take a scoop. Put it into a jar of water and flour to start a copy, or stir it into another starter to merge them.",
+  "guide.startersdelight.rise": "Put it down and let it rise. Next to something hot it goes faster, in the cold it takes longer. Once it has risen, you can carve it with shears or a knife. Then pick it up and bake it.",
+  "guide.startersdelight.slice": "Put a Sourdough Loaf down and use shears or a knife on it. With Farmer's Delight, you can also slice a whole loaf on a Cutting Board.",
+  "guide.startersdelight.stencil": "Use it on a carved loaf to copy its pattern, then on other risen loaves to carve them the same way. Sneak and use it in the air to clear it."
 }

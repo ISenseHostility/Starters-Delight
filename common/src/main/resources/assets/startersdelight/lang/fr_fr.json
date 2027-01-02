@@ -115,5 +115,12 @@
   "advancements.startersdelight.sourdough_pancakes.title": "Rien ne se perd",
   "advancements.startersdelight.sourdough_pancakes.description": "Faites cuire un reste de levain pour en faire des pancakes",
   "advancements.startersdelight.scoring_stencil.title": "Pain signé",
-  "advancements.startersdelight.scoring_stencil.description": "Fabriquez un pochoir pour graver tous vos pains de la même façon"
+  "advancements.startersdelight.scoring_stencil.description": "Fabriquez un pochoir pour graver tous vos pains de la même façon",
+  "guide.startersdelight.catch": "Ajoutez de l'eau puis de la farine, et laissez le bocal en place. Des levures sauvages s'y installent au bout d'un moment. Le lieu décide de la souche : Givre dans les biomes enneigés, Marais dans les marais, Braise dans le Nether et Prairie partout ailleurs.",
+  "guide.startersdelight.feed": "Donnez-lui de la farine quand il a faim. S'il est aigre, il lui faut 3 farines d'un coup. S'il reste trop longtemps sans manger, il s'échappe du bocal. À côté de la glace, il s'endort et n'a pas faim.",
+  "guide.startersdelight.blob": "Il s'est déjà échappé ? Jetez de la farine, du blé ou du pain. Après trois repas, il est calme et vous pouvez l'attraper avec un bocal vide.",
+  "guide.startersdelight.share": "Utilisez un bol vide sur un bocal dont le levain est heureux pour en prélever une portion. Versez-la dans un bocal d'eau et de farine pour commencer une copie, ou dans un autre levain pour les mélanger.",
+  "guide.startersdelight.rise": "Posez-le et laissez-le lever. À côté d'une source de chaleur, il lève plus vite ; au froid, c'est plus long. Une fois levé, vous pouvez le graver avec des cisailles ou un couteau. Ramassez-le ensuite pour le cuire.",
+  "guide.startersdelight.slice": "Posez un pain au levain et utilisez des cisailles ou un couteau dessus. Avec Farmer's Delight, vous pouvez aussi trancher un pain entier sur une planche à découper.",
+  "guide.startersdelight.stencil": "Utilisez-le sur un pain gravé pour copier son motif, puis sur d'autres pains levés pour les graver de la même façon. Utilisez-le accroupi dans le vide pour l'effacer."
 }

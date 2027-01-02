@@ -151,6 +151,15 @@ def check(target, overlays):
             if name != "lang/en_us.json":
                 need("%" not in re.sub(r"%%|%(?:\d\$)?s", "", texts.get(key, "")), f"{name}: {key} has a stray percent sign")
 
+    # Pages for EMI, which only exists for these versions
+    guides = {name: value for name, value in files.items() if name.startswith("assets/emi/recipe/additions/")}
+    need(len(guides) == (0 if new else 5), f"found the EMI pages {sorted(guides)}")
+    for name, page in guides.items():
+        need(own(page["stacks"].removeprefix("item:")) in items, f"{name}: unknown item {page['stacks']}")
+        need(page["text"] and all(key in lang for key in page["text"]), f"{name}: no text")
+    told = {key for page in guides.values() for key in page["text"]}
+    need(new or told == {key for key in lang if key.startswith("guide.")}, "some texts of the guide are on no page")
+
     # Translations used by the code
     used = set(re.findall(r'"((?:message|tooltip|screen|starter|strain|itemGroup)\.startersdelight(?:\.[\w]+)*)"', code))
     for key in used:

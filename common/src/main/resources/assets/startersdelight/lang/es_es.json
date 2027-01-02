@@ -115,5 +115,12 @@
   "advancements.startersdelight.sourdough_pancakes.title": "Aquí no se tira nada",
   "advancements.startersdelight.sourdough_pancakes.description": "Hornea una porción sobrante de masa madre para hacer tortitas",
   "advancements.startersdelight.scoring_stencil.title": "Firma de la casa",
-  "advancements.startersdelight.scoring_stencil.description": "Fabrica una plantilla para decorar todas las hogazas igual"
+  "advancements.startersdelight.scoring_stencil.description": "Fabrica una plantilla para decorar todas las hogazas igual",
+  "guide.startersdelight.catch": "Añade agua y luego harina, y deja el tarro en su sitio. Al cabo de un tiempo llegará la levadura silvestre. El lugar decide la cepa: Escarcha en biomas nevados, Ciénaga en pantanos, Ascua en el Nether y Pradera en todos los demás.",
+  "guide.startersdelight.feed": "Dale harina cuando tenga hambre. Si se agria, necesita 3 de harina de una vez. Si pasa demasiado tiempo sin comer, se escapa del tarro. Junto al hielo se duerme y no le entra hambre.",
+  "guide.startersdelight.blob": "¿Ya se ha escapado? Suelta harina, trigo o pan. Después de tres comidas se calma y puedes atraparla con un tarro vacío.",
+  "guide.startersdelight.share": "Usa un cuenco vacío en un tarro con una masa madre feliz para sacar una porción. Échala en un tarro con agua y harina para empezar una copia, o en otra masa madre para mezclarlas.",
+  "guide.startersdelight.rise": "Colócala y deja que suba. Junto a algo caliente sube más rápido, y con frío tarda más. Cuando haya subido, puedes decorarla con unas tijeras o un cuchillo. Después recógela y hornéala.",
+  "guide.startersdelight.slice": "Coloca una hogaza de masa madre y usa unas tijeras o un cuchillo en ella. Con Farmer's Delight también puedes cortar una hogaza entera en una tabla de cortar.",
+  "guide.startersdelight.stencil": "Úsala en una hogaza decorada para copiar su dibujo y después en otras que hayan subido para decorarlas igual. Agáchate y úsala en el aire para borrarla."
 }

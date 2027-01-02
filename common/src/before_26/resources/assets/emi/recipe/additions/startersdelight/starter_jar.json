@@ -1,0 +1,9 @@
+{
+  "type": "emi:info",
+  "stacks": "item:startersdelight:starter_jar",
+  "text": [
+    "guide.startersdelight.catch",
+    "guide.startersdelight.feed",
+    "guide.startersdelight.blob"
+  ]
+}

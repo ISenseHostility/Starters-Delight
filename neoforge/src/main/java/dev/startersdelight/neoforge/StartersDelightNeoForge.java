@@ -2,6 +2,7 @@ package dev.startersdelight.neoforge;
 
 import dev.startersdelight.Config;
 import dev.startersdelight.StartersDelight;
+import dev.startersdelight.compat.CuttingBoard;
 import dev.startersdelight.compat.Mc;
 import dev.startersdelight.entity.DoughBlob;
 import dev.startersdelight.network.ConfigPayload;
@@ -11,12 +12,14 @@ import dev.startersdelight.registry.RegistryEntry;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -30,6 +33,11 @@ public final class StartersDelightNeoForge {
         modBus.addListener(RegisterPayloadHandlersEvent.class, StartersDelightNeoForge::registerPackets);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) StartersDelight.platform().syncConfig(player);
+        });
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock.class, event -> {
+            if (!CuttingBoard.slice(event.getEntity(), event.getLevel(), event.getHand(), event.getPos())) return;
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
         });
     }
 

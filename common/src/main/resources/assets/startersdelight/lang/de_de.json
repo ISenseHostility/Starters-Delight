@@ -115,5 +115,12 @@
   "advancements.startersdelight.sourdough_pancakes.title": "Nichts wird verschwendet",
   "advancements.startersdelight.sourdough_pancakes.description": "Backe eine übrige Portion Sauerteig zu Pfannkuchen",
   "advancements.startersdelight.scoring_stencil.title": "Persönliche Note",
-  "advancements.startersdelight.scoring_stencil.description": "Stelle eine Schablone her, um jeden Laib gleich einzuritzen"
+  "advancements.startersdelight.scoring_stencil.description": "Stelle eine Schablone her, um jeden Laib gleich einzuritzen",
+  "guide.startersdelight.catch": "Gib Wasser und dann Mehl hinein und lass das Glas stehen. Nach einer Weile zieht wilde Hefe ein. Der Ort bestimmt den Stamm: Frost in verschneiten Biomen, Moor in Sümpfen, Glut im Nether und Wiese überall sonst.",
+  "guide.startersdelight.feed": "Füttere den Sauerteig mit Mehl, wenn er hungrig ist. Ist er sauer, braucht er 3 Mehl auf einmal. Bekommt er zu lange nichts, klettert er aus dem Glas. Neben Eis schläft er ein und wird nicht hungrig.",
+  "guide.startersdelight.blob": "Ist er schon weggelaufen? Lass Mehl, Weizen oder Brot fallen. Nach drei Mahlzeiten ist er ruhig, und du kannst ihn mit einem leeren Glas einfangen.",
+  "guide.startersdelight.share": "Benutze eine leere Schüssel an einem Glas mit einem glücklichen Sauerteig, um eine Portion abzuschöpfen. Gib sie in ein Glas mit Wasser und Mehl, um eine Kopie zu starten, oder rühre sie in einen anderen Sauerteig, um beide zu mischen.",
+  "guide.startersdelight.rise": "Stell den Laib hin und lass ihn aufgehen. Neben etwas Heißem geht es schneller, in der Kälte dauert es länger. Danach kannst du ihn mit Schere oder Messer einritzen. Nimm ihn dann und back ihn.",
+  "guide.startersdelight.slice": "Stell ein Sauerteigbrot hin und benutze eine Schere oder ein Messer daran. Mit Farmer's Delight kannst du auch ein ganzes Brot auf einem Schneidebrett schneiden.",
+  "guide.startersdelight.stencil": "Benutze sie an einem eingeritzten Laib, um das Muster zu kopieren, und dann an anderen aufgegangenen Laiben, um sie genauso einzuritzen. Benutze sie schleichend in der Luft, um sie zu leeren."
 }

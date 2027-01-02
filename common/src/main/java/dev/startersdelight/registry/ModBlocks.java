@@ -11,7 +11,7 @@ import net.minecraft.world.level.material.MapColor;
 
 public final class ModBlocks {
     public static final RegistryEntry<StarterJarBlock> STARTER_JAR = RegistryEntry.of(Registries.BLOCK, "starter_jar",
-            () -> new StarterJarBlock(properties("starter_jar", 0.4F, BlockSound.GLASS)));
+            () -> new StarterJarBlock(properties("starter_jar", 0.4F, BlockSound.GLASS).forceSolidOn())); // or lava flows in and destroys it
     public static final RegistryEntry<RawLoafBlock> RAW_LOAF = RegistryEntry.of(Registries.BLOCK, "raw_sourdough_loaf",
             () -> new RawLoafBlock(properties("raw_sourdough_loaf", 0.3F, BlockSound.SLIME).mapColor(MapColor.SAND)));
     public static final RegistryEntry<BakedLoafBlock> SOURDOUGH_LOAF = RegistryEntry.of(Registries.BLOCK, "sourdough_loaf",

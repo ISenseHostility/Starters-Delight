@@ -115,5 +115,12 @@
   "advancements.startersdelight.sourdough_pancakes.title": "Nada se perde",
   "advancements.startersdelight.sourdough_pancakes.description": "Asse uma porção de fermento que sobrou para fazer panquecas",
   "advancements.startersdelight.scoring_stencil.title": "Assinatura da casa",
-  "advancements.startersdelight.scoring_stencil.description": "Faça um molde para decorar todos os pães do mesmo jeito"
+  "advancements.startersdelight.scoring_stencil.description": "Faça um molde para decorar todos os pães do mesmo jeito",
+  "guide.startersdelight.catch": "Adicione água, depois farinha, e deixe o pote no lugar. Depois de um tempo, a levedura selvagem aparece. O lugar decide a cepa: Geada em biomas com neve, Brejo em pântanos, Brasa no Nether e Campina em todos os outros.",
+  "guide.startersdelight.feed": "Dê farinha quando ele estiver com fome. Se azedar, precisa de 3 farinhas de uma vez. Se ficar tempo demais sem comer, ele foge do pote. Ao lado do gelo, ele dorme e não fica com fome.",
+  "guide.startersdelight.blob": "Ele já fugiu? Jogue farinha, trigo ou pão no chão. Depois de três refeições ele se acalma e você pode capturá-lo com um pote vazio.",
+  "guide.startersdelight.share": "Use uma tigela vazia em um pote com um fermento feliz para retirar uma porção. Coloque-a em um pote com água e farinha para começar uma cópia, ou em outro fermento para misturar os dois.",
+  "guide.startersdelight.rise": "Coloque no chão e deixe crescer. Ao lado de algo quente cresce mais rápido, e no frio demora mais. Depois de crescido, você pode decorá-lo com uma tesoura ou faca. Então pegue e asse.",
+  "guide.startersdelight.slice": "Coloque um pão de fermentação natural no chão e use uma tesoura ou faca nele. Com Farmer's Delight, você também pode fatiar um pão inteiro em uma tábua de corte.",
+  "guide.startersdelight.stencil": "Use em um pão decorado para copiar o desenho e depois em outros pães crescidos para decorá-los do mesmo jeito. Agache e use no ar para limpar."
 }

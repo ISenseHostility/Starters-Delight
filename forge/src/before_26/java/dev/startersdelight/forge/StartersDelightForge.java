@@ -1,6 +1,7 @@
 package dev.startersdelight.forge;
 
 import dev.startersdelight.StartersDelight;
+import dev.startersdelight.compat.CuttingBoard;
 import dev.startersdelight.compat.Mc;
 import dev.startersdelight.entity.DoughBlob;
 import dev.startersdelight.registry.ModEntities;
@@ -8,9 +9,11 @@ import dev.startersdelight.registry.RegistryEntry;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -30,6 +33,7 @@ public final class StartersDelightForge {
         modBus.addListener(StartersDelightForge::registerAttributes);
         modBus.addListener(StartersDelightForge::setup);
         MinecraftForge.EVENT_BUS.addListener(StartersDelightForge::playerJoined);
+        MinecraftForge.EVENT_BUS.addListener(StartersDelightForge::blockUsed);
         if (FMLEnvironment.dist.isClient()) StartersDelightForgeClient.register(modBus);
     }
 
@@ -55,5 +59,11 @@ public final class StartersDelightForge {
 
     private static void playerJoined(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) StartersDelight.platform().syncConfig(player);
+    }
+
+    private static void blockUsed(PlayerInteractEvent.RightClickBlock event) {
+        if (!CuttingBoard.slice(event.getEntity(), event.getLevel(), event.getHand(), event.getPos())) return;
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
     }
 }

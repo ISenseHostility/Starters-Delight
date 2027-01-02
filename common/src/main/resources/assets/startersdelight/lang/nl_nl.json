@@ -115,5 +115,12 @@
   "advancements.startersdelight.sourdough_pancakes.title": "Niets gaat verloren",
   "advancements.startersdelight.sourdough_pancakes.description": "Bak pannenkoeken van een overgebleven schep desem",
   "advancements.startersdelight.scoring_stencil.title": "Met eigen handtekening",
-  "advancements.startersdelight.scoring_stencil.description": "Maak een sjabloon om elk brood hetzelfde te kerven"
+  "advancements.startersdelight.scoring_stencil.description": "Maak een sjabloon om elk brood hetzelfde te kerven",
+  "guide.startersdelight.catch": "Doe er water in, dan meel, en laat de pot staan. Na een tijdje trekt er wilde gist in. De plek bepaalt de stam: Vorst in besneeuwde biomen, Moeras in moerassen, Gloed in de Nether en Weide overal elders.",
+  "guide.startersdelight.feed": "Geef hem meel als hij honger heeft. Een zure desem heeft 3 meel tegelijk nodig. Krijgt hij te lang niets, dan klimt hij uit de pot. Naast ijs valt hij in slaap en krijgt hij geen honger.",
+  "guide.startersdelight.blob": "Is hij al weggelopen? Laat meel, tarwe of brood vallen. Na drie maaltijden is hij rustig en kun je hem met een lege pot vangen.",
+  "guide.startersdelight.share": "Gebruik een lege kom op een pot met een blije desem om er een schep uit te nemen. Doe die in een pot met water en meel om een kopie te beginnen, of roer hem door een andere desem om ze te mengen.",
+  "guide.startersdelight.rise": "Zet het neer en laat het rijzen. Naast iets heets gaat het sneller, in de kou duurt het langer. Is het gerezen, dan kun je het kerven met een schaar of mes. Pak het daarna op en bak het.",
+  "guide.startersdelight.slice": "Zet een desembrood neer en gebruik er een schaar of mes op. Met Farmer's Delight kun je ook een heel brood snijden op een snijplank.",
+  "guide.startersdelight.stencil": "Gebruik het op een gekerfd brood om het patroon te kopiëren, en daarna op andere gerezen broden om ze net zo te kerven. Gebruik het sluipend in de lucht om het te wissen."
 }

@@ -437,7 +437,7 @@ class Checks:
 # ---------------------------------------------------------------- what has to survive a restart and an update
 
 def place_keepsakes(world, z, new=False):
-    """One of everything, some of it in a chest. new: also what the last release did not have."""
+    """One of everything, some of it in a chest. new: also what 0.2.1 did not have."""
     server = world.server
     now = {"stage": "starter", "culture": BUBBLES, "clock": 3000, "fill": 3}
     world.set(0, Y, z, JAR, {"contents": now})
@@ -736,6 +736,43 @@ def check_feeding(checks, world):
     checks.check("it is still the same starter", not difference(contents(56, 20), {"culture": kept}), str(contents(56, 20)))
 
 
+def check_accidents(checks, world):
+    """No explosion and no lava may cost a player their starter."""
+    server = world.server
+    starter = {"contents": {"stage": "starter", "culture": BUBBLES, "fill": 3}}
+    server.run("kill @e[type=item]")
+
+    # Lava and water next to a jar. On the other side they run over the grass, which shows that they had enough time.
+    for x, liquid in [(84, "lava"), (100, "water")]:
+        world.set(x, Y, 24, JAR, starter)
+        world.set(x + 1, Y, 24, liquid)
+    for x, liquid in [(84, "lava"), (100, "water")]:
+        checks.wait(f"{liquid} runs", lambda: server.test(f"if block {x + 3} {Y} 24 {liquid}"))
+        checks.check(f"{liquid} leaves the jar alone", server.test(f"if block {x} {Y} 24 {JAR}[fill=3]")
+                     and not difference(server.data(f"block {x} {Y} 24"), {"contents": {"culture": {"name": "Bubbles"}}}))
+        server.do(f"fill {x - 4} {Y} 16 {x + 7} {Y} 31 air")
+    server.run("kill @e[type=item]")
+
+    # Explosions of creepers destroy most of what they break. With this rule, those of TNT do the same.
+    rules = [server.run(f"gamerule {name} true") for name in ("tntExplosionDropDecay", "tnt_explosion_drop_decay")]
+    checks.check("TNT may destroy what it breaks", any("is now set to" in answer for answer in rules), str(rules))
+    spots = [(x, z) for x in (117, 118, 119) for z in (23, 24, 25) if (x, z) != (118, 24)]
+    for x, z in spots:
+        world.set(x, Y, z, JAR, starter)
+    server.do(f"summon minecraft:tnt 118.5 {Y} 24.5 {{Fuse:1,fuse:1}}")
+    checks.wait("the jars are blown up", lambda: not any(server.test(f"if block {x} {Y} {z} {JAR}") for x, z in spots), 30)
+    dropped = []
+    for line in server.run(f"execute positioned 118 {Y} 24 as @e[type=item,distance=..16] run data get entity @s Item").splitlines():
+        match = re.search(r"entity data: (.*)", line)
+        if match:
+            dropped.append(snbt(match[1]))
+    jars = [stack for stack in dropped if stack["id"] == JAR]
+    saved = sum(stack.get("Count", stack.get("count", 1)) for stack in jars)
+    checks.check("every jar survives an explosion", saved == len(spots) and all(
+        not difference(world.remembered(stack), {"jar": {"stage": "starter", "fill": 3, "culture": {"name": "Bubbles"}}}) for stack in jars), f"{saved} of {len(spots)}")
+    server.run("kill @e[type=item]")
+
+
 # ---------------------------------------------------------------- settings
 
 CONFIG = "config/startersdelight-common.toml"
@@ -818,7 +855,7 @@ def old_world(checks, version, jar, loader, minecraft, port, extra=()):
         if result not in worlds_made:
             folder, start, mods, _ = install(loader, minecraft)
             with lock(folder):
-                make_old_world(checks, jar, folder, start, mods, minecraft, port, extra)
+                make_old_world(checks, version, jar, folder, start, mods, minecraft, port, extra)
                 shutil.rmtree(result, ignore_errors=True)
                 shutil.copytree(folder / "world", result / "world")
                 shutil.copytree(folder / "config", result / "config")
@@ -826,14 +863,14 @@ def old_world(checks, version, jar, loader, minecraft, port, extra=()):
     return result
 
 
-def make_old_world(checks, jar, folder, start, mods, minecraft, port, extra):
+def make_old_world(checks, version, jar, folder, start, mods, minecraft, port, extra):
     clean(folder)
     prepare(folder, port, [*mods, *extra, jar])
 
     def actions(world):
         world.server.do("forceload add 0 0 15 47")
         checks.wait("the world loads", lambda: world.server.test(f"if loaded 8 {Y} 40"))
-        place_keepsakes(world, 8)
+        place_keepsakes(world, 8, new=version != OLDEST[0])
         world.server.do("save-all flush")
     session(checks, minecraft, folder, start, actions, expected=[""])  # its warnings cannot be fixed any more
     config = folder / CONFIG
@@ -878,12 +915,13 @@ def test_new(checks, job, folder, start, mods, port, last, old):
         checks.wait("the world loads", lambda: world.server.test(f"if loaded 8 {Y} 40"))
         if last:
             checks.check("a wrong yes or no is reported", re.search(r"WARN.*doughBlobs must be true or false.*\"off\"", "\n".join(world.server.log)))
-            check_keepsakes(checks, world, 8, f"after the update from {last[0]}")
+            check_keepsakes(checks, world, 8, f"after the update from {last[0]}", new=True)
             world.server.run(f"kill @e[type={BLOB},tag=keepsake]")
         check_life(checks, world)
         check_blob(checks, world)
         check_bread(checks, world)
         check_feeding(checks, world)
+        check_accidents(checks, world)
         place_keepsakes(world, 40, new=True)
         world.server.do("save-all flush")
     session(checks, job.minecraft, folder, start, first_visit, expected=["doughBlobs must be"])

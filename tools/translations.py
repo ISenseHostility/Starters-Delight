@@ -31,6 +31,7 @@ advancements.starter_bowl.title advancements.starter_bowl.description
 advancements.sourdough_loaf.title advancements.sourdough_loaf.description
 advancements.sourdough_pancakes.title advancements.sourdough_pancakes.description
 advancements.scoring_stencil.title advancements.scoring_stencil.description
+guide.catch guide.feed guide.blob guide.share guide.rise guide.slice guide.stencil
 """.split()
 
 GERMAN = """
@@ -150,6 +151,13 @@ Nichts wird verschwendet
 Backe eine übrige Portion Sauerteig zu Pfannkuchen
 Persönliche Note
 Stelle eine Schablone her, um jeden Laib gleich einzuritzen
+Gib Wasser und dann Mehl hinein und lass das Glas stehen. Nach einer Weile zieht wilde Hefe ein. Der Ort bestimmt den Stamm: Frost in verschneiten Biomen, Moor in Sümpfen, Glut im Nether und Wiese überall sonst.
+Füttere den Sauerteig mit Mehl, wenn er hungrig ist. Ist er sauer, braucht er 3 Mehl auf einmal. Bekommt er zu lange nichts, klettert er aus dem Glas. Neben Eis schläft er ein und wird nicht hungrig.
+Ist er schon weggelaufen? Lass Mehl, Weizen oder Brot fallen. Nach drei Mahlzeiten ist er ruhig, und du kannst ihn mit einem leeren Glas einfangen.
+Benutze eine leere Schüssel an einem Glas mit einem glücklichen Sauerteig, um eine Portion abzuschöpfen. Gib sie in ein Glas mit Wasser und Mehl, um eine Kopie zu starten, oder rühre sie in einen anderen Sauerteig, um beide zu mischen.
+Stell den Laib hin und lass ihn aufgehen. Neben etwas Heißem geht es schneller, in der Kälte dauert es länger. Danach kannst du ihn mit Schere oder Messer einritzen. Nimm ihn dann und back ihn.
+Stell ein Sauerteigbrot hin und benutze eine Schere oder ein Messer daran. Mit Farmer's Delight kannst du auch ein ganzes Brot auf einem Schneidebrett schneiden.
+Benutze sie an einem eingeritzten Laib, um das Muster zu kopieren, und dann an anderen aufgegangenen Laiben, um sie genauso einzuritzen. Benutze sie schleichend in der Luft, um sie zu leeren.
 """
 
 SPANISH = """
@@ -269,6 +277,13 @@ Aquí no se tira nada
 Hornea una porción sobrante de masa madre para hacer tortitas
 Firma de la casa
 Fabrica una plantilla para decorar todas las hogazas igual
+Añade agua y luego harina, y deja el tarro en su sitio. Al cabo de un tiempo llegará la levadura silvestre. El lugar decide la cepa: Escarcha en biomas nevados, Ciénaga en pantanos, Ascua en el Nether y Pradera en todos los demás.
+Dale harina cuando tenga hambre. Si se agria, necesita 3 de harina de una vez. Si pasa demasiado tiempo sin comer, se escapa del tarro. Junto al hielo se duerme y no le entra hambre.
+¿Ya se ha escapado? Suelta harina, trigo o pan. Después de tres comidas se calma y puedes atraparla con un tarro vacío.
+Usa un cuenco vacío en un tarro con una masa madre feliz para sacar una porción. Échala en un tarro con agua y harina para empezar una copia, o en otra masa madre para mezclarlas.
+Colócala y deja que suba. Junto a algo caliente sube más rápido, y con frío tarda más. Cuando haya subido, puedes decorarla con unas tijeras o un cuchillo. Después recógela y hornéala.
+Coloca una hogaza de masa madre y usa unas tijeras o un cuchillo en ella. Con Farmer's Delight también puedes cortar una hogaza entera en una tabla de cortar.
+Úsala en una hogaza decorada para copiar su dibujo y después en otras que hayan subido para decorarlas igual. Agáchate y úsala en el aire para borrarla.
 """
 
 FRENCH = """
@@ -388,6 +403,13 @@ Rien ne se perd
 Faites cuire un reste de levain pour en faire des pancakes
 Pain signé
 Fabriquez un pochoir pour graver tous vos pains de la même façon
+Ajoutez de l'eau puis de la farine, et laissez le bocal en place. Des levures sauvages s'y installent au bout d'un moment. Le lieu décide de la souche : Givre dans les biomes enneigés, Marais dans les marais, Braise dans le Nether et Prairie partout ailleurs.
+Donnez-lui de la farine quand il a faim. S'il est aigre, il lui faut 3 farines d'un coup. S'il reste trop longtemps sans manger, il s'échappe du bocal. À côté de la glace, il s'endort et n'a pas faim.
+Il s'est déjà échappé ? Jetez de la farine, du blé ou du pain. Après trois repas, il est calme et vous pouvez l'attraper avec un bocal vide.
+Utilisez un bol vide sur un bocal dont le levain est heureux pour en prélever une portion. Versez-la dans un bocal d'eau et de farine pour commencer une copie, ou dans un autre levain pour les mélanger.
+Posez-le et laissez-le lever. À côté d'une source de chaleur, il lève plus vite ; au froid, c'est plus long. Une fois levé, vous pouvez le graver avec des cisailles ou un couteau. Ramassez-le ensuite pour le cuire.
+Posez un pain au levain et utilisez des cisailles ou un couteau dessus. Avec Farmer's Delight, vous pouvez aussi trancher un pain entier sur une planche à découper.
+Utilisez-le sur un pain gravé pour copier son motif, puis sur d'autres pains levés pour les graver de la même façon. Utilisez-le accroupi dans le vide pour l'effacer.
 """
 
 DUTCH = """
@@ -507,6 +529,13 @@ Niets gaat verloren
 Bak pannenkoeken van een overgebleven schep desem
 Met eigen handtekening
 Maak een sjabloon om elk brood hetzelfde te kerven
+Doe er water in, dan meel, en laat de pot staan. Na een tijdje trekt er wilde gist in. De plek bepaalt de stam: Vorst in besneeuwde biomen, Moeras in moerassen, Gloed in de Nether en Weide overal elders.
+Geef hem meel als hij honger heeft. Een zure desem heeft 3 meel tegelijk nodig. Krijgt hij te lang niets, dan klimt hij uit de pot. Naast ijs valt hij in slaap en krijgt hij geen honger.
+Is hij al weggelopen? Laat meel, tarwe of brood vallen. Na drie maaltijden is hij rustig en kun je hem met een lege pot vangen.
+Gebruik een lege kom op een pot met een blije desem om er een schep uit te nemen. Doe die in een pot met water en meel om een kopie te beginnen, of roer hem door een andere desem om ze te mengen.
+Zet het neer en laat het rijzen. Naast iets heets gaat het sneller, in de kou duurt het langer. Is het gerezen, dan kun je het kerven met een schaar of mes. Pak het daarna op en bak het.
+Zet een desembrood neer en gebruik er een schaar of mes op. Met Farmer's Delight kun je ook een heel brood snijden op een snijplank.
+Gebruik het op een gekerfd brood om het patroon te kopiëren, en daarna op andere gerezen broden om ze net zo te kerven. Gebruik het sluipend in de lucht om het te wissen.
 """
 
 PORTUGUESE = """
@@ -626,6 +655,13 @@ Nada se perde
 Asse uma porção de fermento que sobrou para fazer panquecas
 Assinatura da casa
 Faça um molde para decorar todos os pães do mesmo jeito
+Adicione água, depois farinha, e deixe o pote no lugar. Depois de um tempo, a levedura selvagem aparece. O lugar decide a cepa: Geada em biomas com neve, Brejo em pântanos, Brasa no Nether e Campina em todos os outros.
+Dê farinha quando ele estiver com fome. Se azedar, precisa de 3 farinhas de uma vez. Se ficar tempo demais sem comer, ele foge do pote. Ao lado do gelo, ele dorme e não fica com fome.
+Ele já fugiu? Jogue farinha, trigo ou pão no chão. Depois de três refeições ele se acalma e você pode capturá-lo com um pote vazio.
+Use uma tigela vazia em um pote com um fermento feliz para retirar uma porção. Coloque-a em um pote com água e farinha para começar uma cópia, ou em outro fermento para misturar os dois.
+Coloque no chão e deixe crescer. Ao lado de algo quente cresce mais rápido, e no frio demora mais. Depois de crescido, você pode decorá-lo com uma tesoura ou faca. Então pegue e asse.
+Coloque um pão de fermentação natural no chão e use uma tesoura ou faca nele. Com Farmer's Delight, você também pode fatiar um pão inteiro em uma tábua de corte.
+Use em um pão decorado para copiar o desenho e depois em outros pães crescidos para decorá-los do mesmo jeito. Agache e use no ar para limpar.
 """
 
 

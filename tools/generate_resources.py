@@ -66,7 +66,7 @@ def write_everything():
                 missing -= versions
         assert not missing
     for overlay in OVERLAYS:  # drop what is no longer generated
-        for kind in (f"assets/{MOD}", "data"):
+        for kind in (f"assets/{MOD}", "assets/emi", "data"):
             for old in (COMMON / overlay / "resources" / kind).rglob("*"):
                 if old.is_file() and old not in layout:
                     old.unlink()
@@ -680,7 +680,8 @@ def loot(target):
         data(target, "loot_table", f"blocks/{name}", {"type": "minecraft:block", "pools": [{"rolls": 1, **when(condition), "entries": list(entries)}]})
 
     copy = function(f"{MOD}:copy_block_data")
-    block("starter_jar", item(f"{MOD}:starter_jar", copy))
+    # Like a shulker box: no explosion may cost a player a starter that took months to raise
+    block("starter_jar", item(f"{MOD}:starter_jar", copy), survives=False)
     block("raw_sourdough_loaf", item(f"{MOD}:raw_sourdough_loaf", copy))
     slices = [item(f"{MOD}:sourdough_slice", function("minecraft:set_count", count=4 - eaten), copy, condition=state("sourdough_loaf", eaten=str(eaten)))
               for eaten in range(1, 4)]
@@ -734,6 +735,14 @@ def dispensing(target):
     if target == "26.4":
         # Without a jar in front, the same as other items
         data(target, "dispense_behavior", "flour", [{"type": name} for name in (f"{MOD}:feed_starter", "minecraft:equip_sulfur_cube", "minecraft:drop_item")])
+
+
+def guide():
+    """Pages for the recipe viewer EMI about everything that has no recipe. It only reads them from its own namespace."""
+    for name, texts in {"starter_jar": ["catch", "feed", "blob"], "starter_bowl": ["share"], "raw_sourdough_loaf": ["rise"],
+                        "sourdough_slice": ["slice"], "scoring_stencil": ["stencil"]}.items():
+        write_json(f"assets/emi/recipe/additions/{MOD}/{name}.json",
+                   {"type": "emi:info", "stacks": f"item:{MOD}:{name}", "text": [f"guide.{MOD}.{text}" for text in texts]}, OLD)
 
 
 def advancements(target):
@@ -878,6 +887,13 @@ LANG = {
     "advancements.startersdelight.sourdough_pancakes.description": "Bake a leftover scoop of starter into pancakes",
     "advancements.startersdelight.scoring_stencil.title": "Signature Loaf",
     "advancements.startersdelight.scoring_stencil.description": "Make a stencil to carve every loaf the same way",
+    "guide.startersdelight.catch": "Add water, then flour, and leave the jar where it is. After a while, wild yeast moves in. The place decides which strain you get: Frost in snowy biomes, Bog in swamps, Ember in the Nether, and Meadow everywhere else.",
+    "guide.startersdelight.feed": "Feed it flour when it gets hungry. A sour starter needs 3 flour at once. If it gets nothing for too long, it climbs out of the jar. Next to ice it falls asleep and doesn't get hungry.",
+    "guide.startersdelight.blob": "Has it already run away? Drop some flour, wheat or bread. After three meals it is calm, and you can catch it with an empty jar.",
+    "guide.startersdelight.share": "Use an empty bowl on a jar with a happy starter to take a scoop. Put it into a jar of water and flour to start a copy, or stir it into another starter to merge them.",
+    "guide.startersdelight.rise": "Put it down and let it rise. Next to something hot it goes faster, in the cold it takes longer. Once it has risen, you can carve it with shears or a knife. Then pick it up and bake it.",
+    "guide.startersdelight.slice": "Put a Sourdough Loaf down and use shears or a knife on it. With Farmer's Delight, you can also slice a whole loaf on a Cutting Board.",
+    "guide.startersdelight.stencil": "Use it on a carved loaf to copy its pattern, then on other risen loaves to carve them the same way. Sneak and use it in the air to clear it.",
 }
 
 if __name__ == "__main__":
@@ -893,6 +909,7 @@ if __name__ == "__main__":
         tags(version)
         dispensing(version)
         advancements(version)
+    guide()
     asset("lang/en_us", LANG)
     for language, texts in LANGUAGES.items():
         asset(f"lang/{language}", {key: texts[key] for key in LANG})
